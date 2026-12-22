@@ -1,0 +1,16 @@
+{
+  "name": "Lee mi alma",
+  "short_name": "Lee mi alma",
+  "description": "Comunidad de clubes de lectura en Medellín",
+  "lang": "es-CO",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FBF3EC",
+  "theme_color": "#FBF3EC",
+  "icons": [
+    { "src": "assets/iconos/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/iconos/icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/iconos/icono-borde-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

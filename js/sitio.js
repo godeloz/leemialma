@@ -1,0 +1,126 @@
+/* Dibuja el sitio: menú, página actual, pie, pestañas y ficha de libro. */
+(function () {
+  const L = window.LMA, vista = new URLSearchParams(location.search).get('vista') === '1' && window.parent !== window;
+  let D = null, ctx = null, claveMenu = 'lma:menu-cerrado';
+  const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
+  const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* bloqueado */ } }, leer = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+
+  const ruta = () => {
+    const [slug, ancla] = decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/');
+    return { slug: slug || 'inicio', ancla: ancla || '' };
+  };
+
+  const htmlBloque = (b) => {
+    const def = L.bloques[b.tipo]; if (!def || (!b.visible && !vista)) return '';
+    let dentro; try { dentro = def.dibujar(b, ctx); } catch (e) { console.error('Bloque', b.tipo, e); dentro = ''; }
+    if (!dentro) return '';
+    const d = b.diseno, pal = d.paleta && d.paleta !== D.doc.apariencia.paleta ? ` style="${L.varsPaleta(L.paleta(D.doc, d.paleta))}"` : '';
+    const et = b.tipo === 'pie' ? 'footer' : 'section';
+    return `<${et} class="bloque b-${b.tipo} fondo-${L.esc(d.fondo)} esp-${L.esc(d.espacio)} tit-${L.esc(d.titulo)} ali-${L.esc(d.alineacion)}${b.visible ? '' : ' b-oculto'}" data-tipo="${b.tipo}" data-id="${L.esc(b.id)}"${pal}>${dentro}</${et}>`;
+  };
+
+  const actual = (h) => {
+    const r = ruta(), [s, a] = h.replace(/^#\/?/, '').split('/');
+    return (s || 'inicio') === encodeURIComponent(r.slug) && (a || '') === r.ancla;
+  };
+  const enlaceMenu = (x, clase) => {
+    const h = L.href(x.destino, ctx); if (!h) return '';
+    return `<a class="${clase}" href="${L.esc(h)}"${/^https?:/i.test(h) ? ' target="_blank" rel="noopener"' : ''}${actual(h) ? ' aria-current="page"' : ''} title="${L.esc(x.texto)}">${L.ic(x.icono, 22)}<span>${L.esc(x.texto)}</span></a>`;
+  };
+  const htmlMenu = () => {
+    const m = D.doc.menu, marca = D.doc.marca, conNombre = marca.logos.principal.conNombre !== false;
+    const items = m.items.filter((x) => x.menu).map((x) => enlaceMenu(x, 'mn-e')).join('');
+    const boton = m.boton && m.boton.texto ? L.enlace(m.boton.texto, m.boton.destino, ctx, 'boton chico') : '';
+    const logo = `<a class="mn-logo" href="#/" aria-label="${L.esc(marca.nombre)}, inicio">${L.logo(D.doc)}${conNombre ? `<span>${L.esc(marca.nombre)}</span>` : ''}</a>`;
+    return `<div class="mn-barra">${logo}<nav class="mn-nav" id="mn-nav" aria-label="Principal">${items}</nav><div class="mn-acc">${boton}<button type="button" class="mn-bt mn-abrir" aria-expanded="false" aria-controls="mn-nav" aria-label="Menú">${L.ic('menu', 24)}</button>${m.tipo === 'lateral' ? `<button type="button" class="mn-bt mn-plegar" aria-expanded="true" aria-controls="mn-nav" aria-label="Ocultar menú">${L.ic('chevIzq', 22)}</button>` : ''}</div></div>`;
+  };
+  const pintarPestanas = () => {
+    const m = D.doc.menu, t = $('#pestanas'), items = m.pestanas ? m.items.filter((x) => x.pestana).slice(0, 5).map((x) => enlaceMenu(x, 'ps-e')).join('') : '';
+    t.innerHTML = items; t.hidden = !items; document.body.classList.toggle('con-pestanas', !!items);
+  };
+
+  function pintar(ir) {
+    const r = ruta(), doc = D.doc, pagina = doc.paginas.find((p) => p.slug === r.slug);
+    const base = { doc, clubes: D.clubes, libros: D.libros, lecturas: D.lecturas, vista };
+    ctx = Object.assign(base, { pagina: pagina || { slug: '', bloques: [] } });
+    const raiz = document.documentElement;
+    raiz.style.cssText = L.varsPaleta(L.paleta(doc, doc.apariencia.paleta));
+    raiz.dataset.titulares = doc.apariencia.titulares; raiz.dataset.esquinas = doc.apariencia.esquinas;
+    $('meta[name=theme-color]').content = L.paleta(doc, doc.apariencia.paleta).colores.fondo;
+    const b = document.body; b.dataset.menu = doc.menu.tipo; b.dataset.barra = doc.menu.comportamiento;
+    const cab = $('#menu'); cab.innerHTML = htmlMenu(); pintarPestanas();
+    const main = $('#contenido');
+    main.innerHTML = pagina ? pagina.bloques.map(htmlBloque).join('') : `<section class="bloque fondo-fondo esp-amplio ali-centro"><div class="dentro"><h1 class="t-seccion">Esta página no existe.</h1><p class="entrada">Puede que haya cambiado de lugar.</p><div class="acciones"><a class="boton" href="#/">Volver al inicio</a></div></div></section>`;
+    $('#pie').innerHTML = htmlBloque(doc.pie);
+    // El primer bloque da el título de la página si no lo trae
+    if (!$('h1', main)) { const h = $('h2', main); if (h) { const h1 = document.createElement('h1'); h1.className = h.className; h1.innerHTML = h.innerHTML; h.replaceWith(h1); } }
+    [...(pagina ? pagina.bloques : []), doc.pie].forEach((x) => { const def = L.bloques[x.tipo], el = $(`[data-id="${CSS.escape(x.id)}"]`); if (el && def.activar) def.activar(el, x, ctx); });
+    document.title = !pagina || pagina.slug === 'inicio' ? `${doc.marca.nombre} · Clubes de lectura en Medellín` : `${pagina.titulo} · ${doc.marca.nombre}`;
+    const ico = L.imagenSegura(doc.marca.logos.icono && doc.marca.logos.icono.url); if (ico) $$('link[rel~=icon],link[rel=apple-touch-icon]').forEach((l) => { l.href = ico; });
+    activarMenu();
+    raiz.classList.add('listo');
+    if (ir) mover(r.ancla);
+  }
+  const mover = (ancla) => {
+    const el = ancla && $(`#contenido [data-tipo="${CSS.escape(ancla)}"]`);
+    if (el) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); else if (!ancla) window.scrollTo(0, 0);
+  };
+
+  function activarMenu() {
+    const cab = $('#menu'), abrir = $('.mn-abrir', cab), plegar = $('.mn-plegar', cab);
+    const cajon = (si) => { cab.classList.toggle('abierto', si); abrir.setAttribute('aria-expanded', String(si)); abrir.innerHTML = L.ic(si ? 'cerrar' : 'menu', 24); };
+    abrir.addEventListener('click', () => cajon(!cab.classList.contains('abierto')));
+    $$('a', cab).forEach((a) => a.addEventListener('click', () => cajon(false)));
+    cab.onkeydown = (e) => { if (e.key === 'Escape' && cab.classList.contains('abierto')) { cajon(false); abrir.focus(); } };
+    if (plegar) {
+      const poner = (si) => { document.body.classList.toggle('menu-cerrado', si); plegar.setAttribute('aria-expanded', String(!si)); plegar.setAttribute('aria-label', si ? 'Mostrar menú' : 'Ocultar menú'); plegar.innerHTML = L.ic(si ? 'chev' : 'chevIzq', 22); };
+      poner(leer(claveMenu) === '1');
+      plegar.addEventListener('click', () => { const si = !document.body.classList.contains('menu-cerrado'); poner(si); guardar(claveMenu, si ? '1' : '0'); });
+    } else document.body.classList.remove('menu-cerrado');
+  }
+
+  function ficha(id) {
+    const l = D.libros.find((x) => x.id === id); if (!l) return;
+    const en = D.lecturas.filter((x) => x.libro === id).map((x) => ({ x, c: D.clubes.find((c) => c.id === x.club) })).filter((y) => y.c);
+    const que = { leyendo: 'Lo estamos leyendo en', leido: 'Lo leímos en', proximo: 'Lo vamos a leer en' };
+    const dl = $('#ficha');
+    dl.innerHTML = `<button type="button" class="mn-bt fi-x" aria-label="Cerrar">${L.ic('cerrar', 24)}</button><div class="fi">${L.portada(l, { pronto: true })}<div class="fi-t"><h2 class="t-seccion" id="fi-t"><em>${L.esc(l.titulo)}</em></h2><p class="fi-a">${L.esc(l.autor)}</p>${l.sinopsis ? `<p>${L.linea(l.sinopsis)}</p>` : ''}${l.dato ? `<p class="fi-d">${L.linea(l.dato)}</p>` : ''}<ul class="fi-c">${en.map((y) => `<li><span class="punto" style="background:var(--${L.esc(y.c.color)})"></span>${que[y.x.estado] || ''} <b>${L.esc((y.c.largo || y.c.nombre).toLowerCase())}</b>${y.x.cuando ? `, ${L.esc(y.x.cuando)}` : ''}</li>`).join('')}</ul></div></div>`;
+    $('.fi-x', dl).addEventListener('click', () => dl.close());
+    if (!dl.open) dl.showModal();
+  }
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-saltar]')) { e.preventDefault(); $('#contenido').focus(); return; }
+    const a = e.target.closest('a[href^="#"]');
+    // Volver a tocar un enlace a la misma sección también debe moverse
+    if (a && a.getAttribute('href') === location.hash) { e.preventDefault(); mover(ruta().ancla); }
+    if (vista && a) e.preventDefault(); // en la vista previa los enlaces no navegan: eligen el bloque
+    const bloque = vista && e.target.closest('.bloque');
+    if (bloque) parent.postMessage({ tipo: 'lma-tocar', id: bloque.dataset.id }, location.origin);
+    const lb = e.target.closest('[data-libro]'); if (lb && !vista) ficha(lb.dataset.libro);
+    if (e.target.id === 'ficha') e.target.close();
+  });
+  window.addEventListener('hashchange', () => { if (!D) return; const dl = $('#ficha'); if (dl.open) dl.close(); pintar(true); if (vista) parent.postMessage({ tipo: 'lma-pagina', slug: ruta().slug }, location.origin); });
+
+  if (vista) {
+    document.documentElement.classList.add('vista');
+    window.addEventListener('message', (e) => {
+      if (e.origin !== location.origin || e.source !== parent || !e.data) return;
+      if (e.data.tipo === 'lma-vista') {
+        const y = scrollY, otra = e.data.slug !== ruta().slug; D = e.data.datos;
+        if (otra) history.replaceState(null, '', '#/' + e.data.slug);
+        pintar(false); if (!otra) window.scrollTo(0, y); else window.scrollTo(0, 0);
+        marcar(e.data.bloque, e.data.mover);
+      }
+    });
+    const marcar = (id, ir) => $$('.bloque').forEach((x) => { const si = x.dataset.id === id; x.classList.toggle('b-elegido', si); if (si && ir) x.scrollIntoView({ block: 'center' }); });
+    parent.postMessage({ tipo: 'lma-lista' }, location.origin);
+  } else {
+    let primera = true;
+    L.datos.cargar((d) => {
+      // Si alguien está llenando el formulario, el cambio espera a la próxima visita
+      if (!primera && $('.un-f form') && $$('.un-f input').some((i) => (i.type === 'checkbox' ? i.checked : i.value))) return;
+      D = d; pintar(primera && !!ruta().ancla); primera = false;
+    });
+  }
+})();

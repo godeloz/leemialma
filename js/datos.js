@@ -1,0 +1,59 @@
+/* Lectura pública y formulario. Usa fetch directo a Supabase para no cargar
+   la librería completa en el sitio de lectura. */
+(function () {
+  const L = window.LMA, C = window.LMA_CONFIG || {}, GUARDADO = 'lma:sitio:1';
+  const rpc = async (nombre, cuerpo, espera = 8000) => {
+    if (!C.url || !C.clave) throw new Error('sin-conexion');
+    const corte = new AbortController(), t = setTimeout(() => corte.abort(), espera);
+    try {
+      const r = await fetch(`${C.url}/rest/v1/rpc/${nombre}`, { method: 'POST', headers: { apikey: C.clave, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo || {}), signal: corte.signal });
+      const j = await r.json().catch(() => null);
+      if (!r.ok) { const e = new Error((j && j.message) || 'error'); e.codigo = j && j.code; throw e; }
+      return j;
+    } finally { clearTimeout(t); }
+  };
+  const inicial = () => ({ doc: L.docInicial(), clubes: L.CLUBES, libros: L.LIBROS, lecturas: L.LECTURAS });
+  // Completa lo que falte, por si lo publicado es de una versión anterior del sitio
+  L.completar = (doc) => {
+    const base = L.docInicial();
+    if (!doc || !Array.isArray(doc.paginas)) return base;
+    const d = L.copiar(doc);
+    ['marca', 'apariencia', 'menu'].forEach((k) => { d[k] = Object.assign({}, base[k], d[k]); });
+    d.marca.logos = Object.assign({}, base.marca.logos, d.marca.logos);
+    d.paletas = d.paletas && d.paletas.length ? d.paletas : base.paletas;
+    d.estilos = d.estilos || []; d.pie = d.pie || base.pie;
+    const sano = (b) => { const def = L.bloques[b.tipo]; b.contenido = Object.assign(L.copiar(def.inicial || {}), b.contenido); b.diseno = Object.assign(L.nuevoBloque(b.tipo).diseno, b.diseno); if (!def.variantes.some((v) => v.id === b.diseno.variante)) b.diseno.variante = def.variantes[0].id; return b; };
+    d.paginas.forEach((p) => { p.bloques = (p.bloques || []).filter((b) => L.bloques[b.tipo]).map(sano); });
+    sano(d.pie);
+    return d;
+  };
+  const armar = (j) => {
+    const i = inicial(), hay = j && Array.isArray(j.clubes) && j.clubes.length;
+    return { doc: L.completar(j && j.doc), clubes: hay ? j.clubes.filter((c) => c.visible) : i.clubes, libros: hay ? j.libros : i.libros, lecturas: hay ? j.lecturas : i.lecturas };
+  };
+  const memoria = { leer() { try { return JSON.parse(localStorage.getItem(GUARDADO)); } catch (e) { return null; } }, poner(t) { try { localStorage.setItem(GUARDADO, t); } catch (e) { /* sin espacio o bloqueado */ } } };
+
+  L.datos = {
+    rpc, armar, inicial,
+    /* Muestra de una lo guardado de la visita anterior y actualiza si cambió.
+       En la primera visita espera la base; si no responde, usa el contenido inicial. */
+    async cargar(pintar) {
+      const antes = memoria.leer(); let pintado = false;
+      if (antes) { pintar(armar(antes)); pintado = true; }
+      const plazo = pintado ? null : setTimeout(() => { if (!pintado) { pintado = true; pintar(inicial()); } }, 2500);
+      try {
+        const j = await rpc('sitio_publico'); clearTimeout(plazo);
+        const t = JSON.stringify(j);
+        if (!pintado || t !== JSON.stringify(antes)) { pintado = true; pintar(armar(j)); }
+        memoria.poner(t);
+      } catch (e) { clearTimeout(plazo); if (!pintado) { pintado = true; pintar(inicial()); } }
+    },
+    async unirse(d) {
+      try { await rpc('unirse', { p_nombre: d.nombre, p_correo: d.correo, p_temas: d.temas, p_autorizacion: d.autorizacion, p_origen: d.origen, p_trampa: d.trampa || '' }, 15000); }
+      catch (e) {
+        if (e.codigo === 'P0001') throw new Error(e.message);
+        throw new Error('No pudimos guardar tus datos. Revisa tu conexión e inténtalo de nuevo en un momento.');
+      }
+    }
+  };
+})();
