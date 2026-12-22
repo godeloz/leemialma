@@ -112,3 +112,7 @@
 /* Vista previa del administrador */
 .vista .bloque{cursor:pointer;position:relative}.vista .bloque:hover{outline:2px dashed #2B6CB0;outline-offset:-3px}.vista .bloque.b-elegido{outline:3px solid #2B6CB0;outline-offset:-4px}.b-oculto{opacity:.38}
 .b-oculto::before{content:'Oculto';position:absolute;right:14px;top:14px;z-index:5;background:#1D1D1F;color:#fff;font:700 13px/1 sans-serif;padding:8px 12px;border-radius:6px}
+
+/* Ingresar */
+.in-caja{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:24px}.in-salir{border:0;background:none;padding:0;cursor:pointer}
+.in-caja .in-salir{align-self:flex-start;min-height:44px}.in-caja summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}.in-caja details form{margin-top:14px}

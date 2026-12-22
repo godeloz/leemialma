@@ -58,7 +58,7 @@ button.portada{cursor:pointer;transition:transform .25s var(--suavizado)}button.
 .mn-nav .ic{display:none}.mn-e:hover{background:color-mix(in srgb,var(--tinta) 7%,transparent)}.mn-e[aria-current]{font-weight:700}
 .mn-acc{display:flex;align-items:center;gap:8px}
 .mn-bt{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border:0;border-radius:50%;background:none;cursor:pointer}.mn-bt:hover{background:color-mix(in srgb,var(--tinta) 8%,transparent)}
-.mn-abrir{display:none}
+.mn-abrir{display:none}.mn-in{white-space:nowrap}.mn-in .ic{flex:none}
 /* Barra flotante */
 @media (min-width:861px){
 [data-menu=superior][data-barra=flotante] .mn{background:none;padding:14px var(--margen) 0;margin-bottom:-6px;pointer-events:none}
@@ -84,6 +84,8 @@ button.portada{cursor:pointer;transition:transform .25s var(--suavizado)}button.
 .ps-e .ic{box-sizing:content-box;padding:4px 16px;border-radius:60px}.ps-e[aria-current]{font-weight:700}.ps-e[aria-current] .ic{background:var(--tinta);color:var(--fondo)}
 .con-pestanas #cuerpo{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
 }
-@media (max-width:420px){.mn-logo span{display:none}}
+@media (max-width:860px){.mn-in{width:46px;min-height:46px;padding:0;justify-content:center;border-radius:50%}.mn-in span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (max-width:480px){.mn-logo span{display:none}}
+@media (max-width:350px){.mn-acc{gap:0}.mn-acc .boton{padding:8px 14px}}
 #cuerpo{min-width:0;min-height:100vh}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}

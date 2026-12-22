@@ -31,8 +31,10 @@
     const m = D.doc.menu, marca = D.doc.marca, conNombre = marca.logos.principal.conNombre !== false;
     const items = m.items.filter((x) => x.menu).map((x) => enlaceMenu(x, 'mn-e')).join('');
     const boton = m.boton && m.boton.texto ? L.enlace(m.boton.texto, m.boton.destino, ctx, 'boton chico') : '';
+    const g = m.ingresar || {}, yo = L.cuenta.yo(), tx = yo ? (yo.nombre ? yo.nombre.split(' ')[0] : 'Mi cuenta') : g.texto || 'Ingresar';
+    const ingresar = g.visible === false && !yo ? '' : `<a class="mn-e mn-in" href="#/ingresar" title="${L.esc(tx)}"${ruta().slug === 'ingresar' ? ' aria-current="page"' : ''}>${L.ic('perfil', 22)}<span>${L.esc(tx)}</span></a>`;
     const logo = `<a class="mn-logo" href="#/" aria-label="${L.esc(marca.nombre)}, inicio">${L.logo(D.doc)}${conNombre ? `<span>${L.esc(marca.nombre)}</span>` : ''}</a>`;
-    return `<div class="mn-barra">${logo}<nav class="mn-nav" id="mn-nav" aria-label="Principal">${items}</nav><div class="mn-acc">${boton}<button type="button" class="mn-bt mn-abrir" aria-expanded="false" aria-controls="mn-nav" aria-label="Menú">${L.ic('menu', 24)}</button>${m.tipo === 'lateral' ? `<button type="button" class="mn-bt mn-plegar" aria-expanded="true" aria-controls="mn-nav" aria-label="Ocultar menú">${L.ic('chevIzq', 22)}</button>` : ''}</div></div>`;
+    return `<div class="mn-barra">${logo}<nav class="mn-nav" id="mn-nav" aria-label="Principal">${items}</nav><div class="mn-acc">${ingresar}${boton}<button type="button" class="mn-bt mn-abrir" aria-expanded="false" aria-controls="mn-nav" aria-label="Menú">${L.ic('menu', 24)}</button>${m.tipo === 'lateral' ? `<button type="button" class="mn-bt mn-plegar" aria-expanded="true" aria-controls="mn-nav" aria-label="Ocultar menú">${L.ic('chevIzq', 22)}</button>` : ''}</div></div>`;
   };
   const pintarPestanas = () => {
     const m = D.doc.menu, t = $('#pestanas'), items = m.pestanas ? m.items.filter((x) => x.pestana).slice(0, 5).map((x) => enlaceMenu(x, 'ps-e')).join('') : '';
@@ -50,12 +52,14 @@
     const b = document.body; b.dataset.menu = doc.menu.tipo; b.dataset.barra = doc.menu.comportamiento;
     const cab = $('#menu'); cab.innerHTML = htmlMenu(); pintarPestanas();
     const main = $('#contenido');
-    main.innerHTML = pagina ? pagina.bloques.map(htmlBloque).join('') : `<section class="bloque fondo-fondo esp-amplio ali-centro"><div class="dentro"><h1 class="t-seccion">Esta página no existe.</h1><p class="entrada">Puede que haya cambiado de lugar.</p><div class="acciones"><a class="boton" href="#/">Volver al inicio</a></div></div></section>`;
+    const cuenta = r.slug === 'ingresar';
+    main.innerHTML = cuenta ? L.cuenta.dibujar(ctx) : pagina ? pagina.bloques.map(htmlBloque).join('') : `<section class="bloque fondo-fondo esp-amplio ali-centro"><div class="dentro"><h1 class="t-seccion">Esta página no existe.</h1><p class="entrada">Puede que haya cambiado de lugar.</p><div class="acciones"><a class="boton" href="#/">Volver al inicio</a></div></div></section>`;
     $('#pie').innerHTML = htmlBloque(doc.pie);
+    if (cuenta) L.cuenta.activar(main, (foco) => { pintar(false); if (foco) main.focus(); });
     // El primer bloque da el título de la página si no lo trae
     if (!$('h1', main)) { const h = $('h2', main); if (h) { const h1 = document.createElement('h1'); h1.className = h.className; h1.innerHTML = h.innerHTML; h.replaceWith(h1); } }
     [...(pagina ? pagina.bloques : []), doc.pie].forEach((x) => { const def = L.bloques[x.tipo], el = $(`[data-id="${CSS.escape(x.id)}"]`); if (el && def.activar) def.activar(el, x, ctx); });
-    document.title = !pagina || pagina.slug === 'inicio' ? `${doc.marca.nombre} · Clubes de lectura en Medellín` : `${pagina.titulo} · ${doc.marca.nombre}`;
+    document.title = cuenta ? `Ingresar · ${doc.marca.nombre}` : !pagina || pagina.slug === 'inicio' ? `${doc.marca.nombre} · Clubes de lectura en Medellín` : `${pagina.titulo} · ${doc.marca.nombre}`;
     const ico = L.imagenSegura(doc.marca.logos.icono && doc.marca.logos.icono.url); if (ico) $$('link[rel~=icon],link[rel=apple-touch-icon]').forEach((l) => { l.href = ico; });
     activarMenu();
     raiz.classList.add('listo');
@@ -119,8 +123,11 @@
     let primera = true;
     L.datos.cargar((d) => {
       // Si alguien está llenando el formulario, el cambio espera a la próxima visita
+      if (!primera && ruta().slug === 'ingresar') { D = d; return; }
       if (!primera && $('.un-f form') && $$('.un-f input').some((i) => (i.type === 'checkbox' ? i.checked : i.value))) return;
       D = d; pintar(primera && !!ruta().ancla); primera = false;
     });
+    // Si ya había entrado, el menú muestra su nombre
+    L.cuenta.revisar().then((si) => { if (si && D) { if (ruta().slug === 'ingresar') pintar(false); else { $('#menu').innerHTML = htmlMenu(); activarMenu(); } } });
   }
 })();

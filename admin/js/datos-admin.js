@@ -34,8 +34,19 @@
     quitar: async (tabla, filtro) => bien(await sb.from(tabla).delete().match(filtro)),
     async contactos() {
       let todo = [], n = 0, r;
-      do { r = bien(await sb.from('contactos').select('id,nombre,correo,temas,origen,estado,creado,usuario').order('id', { ascending: false }).range(n, n + 999)); todo = todo.concat(r); n += 1000; } while (r.length === 1000);
+      do { r = bien(await sb.from('contactos').select('id,nombre,correo,temas,origen,estado,creado,usuario,autorizado').order('id', { ascending: false }).range(n, n + 999)); todo = todo.concat(r); n += 1000; } while (r.length === 1000);
       return todo;
+    },
+    cuentas: async () => {
+      const r = await sb.rpc('listar_cuentas');
+      if (r.error && r.error.code === 'PGRST202') throw new Error('Falta correr 03-cuentas.sql en Supabase. Los pasos están en GUIA-CUENTAS.md.');
+      return bien(r);
+    },
+    async cuenta(accion, datos) {
+      const r = await sb.functions.invoke('cuentas', { body: Object.assign({ accion }, datos) });
+      if (!r.error) return r.data;
+      const j = r.error.context && r.error.context.json ? await r.error.context.json().catch(() => null) : null;
+      throw new Error((j && j.error) || 'No encontramos la función «cuentas» en Supabase. Los pasos están en GUIA-CUENTAS.md.');
     },
     contacto: async (id, cambios) => bien(await sb.from('contactos').update(cambios).eq('id', id)),
 

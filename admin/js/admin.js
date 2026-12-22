@@ -65,6 +65,8 @@
     if (!await L.adm.sesion()) return entrar();
     let admin; try { admin = await L.adm.esAdmin(); } catch (e) { return entrar(e.message); }
     if (!admin) { await L.adm.salir(); return entrar('Esa cuenta no tiene permiso de administrador. Se da con 02-hacerme-admin.sql.'); }
+    const mia = await L.adm.sb.rpc('mi_cuenta');
+    if (mia.data && mia.data.pendiente) { location.href = '../#/ingresar'; return; } // primero cambia la clave temporal
     let d; try { d = await L.adm.cargar(); } catch (e) { return entrar(e.message); }
     // Se guarda lo publicado completo para comparar con la misma forma del documento
     publicado = d.publicado && d.publicado !== 'null' ? JSON.stringify(L.completar(JSON.parse(d.publicado))) : ''; delete d.publicado; Object.assign(E, d);

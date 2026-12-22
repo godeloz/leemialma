@@ -77,7 +77,7 @@ Vigente desde diciembre de 2026.`;
       apariencia: { paleta: 'amapola', titulares: 'fraunces', esquinas: 'suaves' },
       paletas: L.copiar(L.PALETAS),
       menu: {
-        tipo: 'superior', comportamiento: 'fijo', pestanas: true, boton: { texto: 'Me apunto', destino: 'bloque:unete' },
+        tipo: 'superior', comportamiento: 'fijo', pestanas: true, boton: { texto: 'Me apunto', destino: 'bloque:unete' }, ingresar: { visible: true, texto: 'Ingresar' },
         items: [
           { texto: 'Inicio', destino: 'pagina:inicio', icono: 'inicio', menu: false, pestana: true },
           { texto: 'Clubes', destino: 'bloque:clubes', icono: 'clubes', menu: true, pestana: true },
