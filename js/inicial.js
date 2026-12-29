@@ -46,13 +46,16 @@
 Lee mi alma, comunidad de clubes de lectura en Medellín, Colombia.
 
 ## Qué guardamos
-Tu nombre, tu correo, los temas que te gusta leer, la fecha en que te uniste y el texto que autorizaste. Para evitar abusos del formulario, guardamos por un día una huella cifrada de la dirección desde la que se envía.
+Si te unes a la comunidad: tu nombre, tu correo, los temas que te gusta leer, la fecha en que te uniste y el texto que autorizaste. Para evitar abusos del formulario, guardamos por un día una huella cifrada de la dirección desde la que se envía.
+
+Si creas una cuenta, guardamos también la fecha en que la creaste y la de tu última entrada. Tu contraseña se guarda cifrada y nadie del equipo puede verla.
 
 ## Para qué los usamos
 - Escribirte sobre los clubes, los libros y los encuentros.
+- Confirmar tu correo y dejarte entrar a tu cuenta.
 - Conocer qué le interesa leer a la comunidad.
 
-No vendemos tus datos ni se los entregamos a otras personas para que te hagan publicidad. El sitio guarda la información en Supabase, el servicio donde está nuestra base de datos.
+No vendemos tus datos ni se los entregamos a otras personas para que te hagan publicidad. La información se guarda en Supabase, el servicio donde está nuestra base de datos, y los correos del sitio se envían con Resend.
 
 ## Tus derechos
 Según la Ley 1581 de 2012, puedes conocer, actualizar, corregir o pedir que borremos tus datos, y retirar tu autorización cuando quieras. También puedes presentar una queja ante la Superintendencia de Industria y Comercio.
@@ -72,16 +75,16 @@ Vigente desde diciembre de 2026.`;
     ]);
     const oculto = (b) => Object.assign(b, { visible: false });
     return {
-      version: 1,
+      version: 2,
       marca: { nombre: 'Lee mi alma', descripcion: 'Comunidad de clubes de lectura en Medellín: literatura, libros en inglés y lecturas ecológicas.', instagram: 'leemialma', whatsapp: '', logos: { principal: { url: '', alto: 60, altoMovil: 48, conNombre: true }, pie: { url: '', alto: 72, altoMovil: 60 }, icono: { url: '' } } },
       apariencia: { paleta: 'amapola', titulares: 'fraunces', esquinas: 'suaves' },
       paletas: L.copiar(L.PALETAS),
       menu: {
-        tipo: 'superior', comportamiento: 'fijo', pestanas: true, boton: { texto: 'Me apunto', destino: 'bloque:unete' }, ingresar: { visible: true, texto: 'Ingresar' },
+        tipo: 'superior', comportamiento: 'fijo', pestanas: true, boton: { texto: 'Haz parte', destino: 'pagina:haz-parte' }, ingresar: { visible: true, texto: 'Ingresar' },
         items: [
           { texto: 'Inicio', destino: 'pagina:inicio', icono: 'inicio', menu: false, pestana: true },
           { texto: 'Clubes', destino: 'bloque:clubes', icono: 'clubes', menu: true, pestana: true },
-          { texto: 'Unirme', destino: 'bloque:unete', icono: 'mano', menu: false, pestana: true },
+          { texto: 'Haz parte', destino: 'pagina:haz-parte', icono: 'mano', menu: false, pestana: true },
           { texto: 'Álbum', destino: 'pagina:album', icono: 'album', menu: true, pestana: true }
         ]
       },
@@ -93,6 +96,7 @@ Vigente desde diciembre de 2026.`;
         ], true),
         pagina('album', 'Álbum de lecturas', [B('leidos', { titulo: 'Álbum de lecturas', texto: 'Los libros que han pasado por los clubes. Toca una portada para ver de qué se trata.' }, { variante: 'rejilla', fondo: 'fondo' })]),
         ...L.CLUBES.map(club),
+        pagina('haz-parte', 'Haz parte de la comunidad', [B('haz-parte')], true),
         pagina('politica-de-datos', 'Política de datos', [B('texto', { titulo: 'Política de datos', texto: politica })], true)
       ],
       pie: Object.assign(B('pie'), { id: 'pie' })

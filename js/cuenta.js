@@ -47,7 +47,7 @@
     if (r.error) r = await sb.from('perfiles').select('nombre,rol').eq('id', s.user.id).maybeSingle(); // antes de correr 03-cuentas.sql
     if (r.error) throw new Error('No pudimos abrir tu cuenta. Inténtalo de nuevo.');
     const p = r.data || {};
-    yo = { nueva: !r.data, correo: s.user.email, nombre: p.nombre || '', admin: p.rol === 'admin' && p.activo !== false, pendiente: !!p.pendiente, autorizar: p.autorizo === false && p.rol !== 'admin' };
+    yo = { nueva: !r.data, correo: s.user.email, nombre: p.nombre || '', admin: p.rol === 'admin' && p.activo !== false, pendiente: !!p.pendiente, temas: p.temas || [], noticias: p.noticias, autorizar: p.autorizo === false && p.rol !== 'admin' };
   };
   L.cuenta = {
     yo: () => yo,
@@ -75,15 +75,30 @@
         return caja('Crea tu contraseña.', `<p>Confirmamos tu correo, ${L.esc(yo.correo)}. Con esto terminas.</p><form novalidate data-f="nueva"><input type="email" name="usuario" autocomplete="username" value="${L.esc(yo.correo)}" hidden>${ya ? '' : campo('in-m', 'Tu nombre', 'name="nombre" autocomplete="name" maxlength="80"')}${nueva}${ya ? '' : autoriza}${error}<button type="submit" class="boton ancho">Crear mi cuenta</button></form><button type="button" class="enlace in-salir">Cancelar</button>`);
       }
       if (!yo && abierto && donde === 'codigo' && t) return caja('Escribe el código.', `<p>${t.modo === 'crear' ? `Lo enviamos a <strong>${L.esc(t.correo)}</strong>.` : `Si <strong>${L.esc(t.correo)}</strong> tiene cuenta, le llega un código en un momento.`} Si no lo ves, busca en correo no deseado.</p><form novalidate data-f="codigo">${campo('in-k', 'Código', 'name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="12" class="in-codigo"')}${error}<button type="submit" class="boton ancho">Confirmar</button></form><div class="in-mas"><button type="button" class="enlace in-otra">Enviar otro código</button><a class="enlace" href="#/ingresar/${t.modo === 'crear' ? 'crear' : 'clave'}">Cambiar el correo</a></div><p class="nota in-aviso" role="status"></p>`);
-      if (!yo && abierto && donde === 'crear') return caja('Crea tu cuenta.', `<p>Es gratis. Te enviamos un código para confirmar tu correo y después eliges tu contraseña.</p><form novalidate data-f="crear">${campo('in-m', 'Tu nombre', `name="nombre" autocomplete="name" maxlength="80" value="${L.esc((t && t.nombre) || '')}"`)}${elCorreo(t && t.correo)}${autoriza}${error}<button type="submit" class="boton ancho">Enviarme el código</button></form><p>¿Ya tienes cuenta? <a class="enlace" href="#/ingresar">Entra</a>.</p>`);
+      if (!yo && abierto && donde === 'crear') return caja('Crea tu cuenta.', `<p>Es gratis. Te enviamos un código para confirmar tu correo y después eliges tu contraseña.</p><p>Con tu cuenta también recibes las noticias de la comunidad. Puedes apagarlas cuando quieras.</p><form novalidate data-f="crear">${campo('in-m', 'Tu nombre', `name="nombre" autocomplete="name" maxlength="80" value="${L.esc((t && t.nombre) || '')}"`)}${elCorreo(t && t.correo)}${autoriza}${error}<button type="submit" class="boton ancho">Enviarme el código</button></form><p>¿Ya tienes cuenta? <a class="enlace" href="#/ingresar">Entra</a>.</p>${ctx.doc.paginas.some((p) => p.slug === 'haz-parte') ? '<p class="nota"><a class="enlace" href="#/haz-parte/noticias">Solo quiero recibir noticias</a></p>' : ''}`);
       if (!yo && abierto && donde === 'clave') return caja('Entra con un código.', `<p>Escribe tu correo y te enviamos un código. Al entrar puedes poner una contraseña nueva.</p><form novalidate data-f="olvide">${elCorreo(t && t.correo)}${error}<button type="submit" class="boton ancho">Enviarme el código</button></form><p><a class="enlace" href="#/ingresar">Volver a Ingresar</a></p>`);
       if (yo && (yo.pendiente || yo.autorizar)) return caja(yo.pendiente ? 'Crea tu contraseña.' : 'Un último paso.', `<p>${yo.pendiente ? 'Entraste con una clave temporal. Pon una que solo tú conozcas.' : 'Necesitamos tu autorización para guardar tus datos.'}</p><form novalidate data-f="completar">${yo.pendiente ? nueva : ''}${yo.autorizar ? `<label class="autoriza"><input type="checkbox" name="autoriza"><span>${AUTORIZA}${pol}</span></label>` : ''}<p class="error" role="alert" hidden></p><button type="submit" class="boton ancho">Guardar y seguir</button></form><button type="button" class="enlace in-salir">Cerrar sesión</button>`);
-      if (yo) return caja(yo.nombre ? `Hola, ${L.esc(yo.nombre.split(' ')[0])}.` : 'Ya entraste.', `<p>Entraste con ${L.esc(yo.correo)}.</p><div class="acciones">${yo.admin ? '<a class="boton" href="admin/">Ir al administrador</a>' : '<a class="boton" href="#/">Ir al inicio</a>'}<button type="button" class="enlace in-salir">Cerrar sesión</button></div><details${abrirClave ? ' open' : ''}><summary>Cambiar mi contraseña</summary><form novalidate data-f="cambiar">${nueva}<p class="error" role="alert" hidden></p><button type="submit" class="boton">Guardar contraseña</button></form></details>`);
+      const gustos = () => `<fieldset><legend>¿Qué te gusta leer? <span class="nota">Puedes elegir varios</span></legend><div class="chips">${L.chips(L.temas(ctx.doc), yo.temas)}</div></fieldset>`;
+      if (yo && donde === 'gustos' && typeof yo.noticias === 'boolean') return caja(`¡Ya haces parte${yo.nombre ? `, ${L.esc(yo.nombre.split(' ')[0])}` : ''}!`, `<p>Tu cuenta está lista. Una última cosa, si quieres:</p><form novalidate data-f="gustos">${gustos()}${error}<button type="submit" class="boton ancho">Guardar</button></form><p><a class="enlace" href="#/">Ahora no</a></p>`);
+      if (yo) return caja(yo.nombre ? `Hola, ${L.esc(yo.nombre.split(' ')[0])}.` : 'Ya entraste.', `<p>Entraste con ${L.esc(yo.correo)}.</p><div class="acciones">${yo.admin ? '<a class="boton" href="admin/">Ir al administrador</a>' : '<a class="boton" href="#/">Ir al inicio</a>'}<button type="button" class="enlace in-salir">Cerrar sesión</button></div><details${abrirClave ? ' open' : ''}><summary>Cambiar mi contraseña</summary><form novalidate data-f="cambiar">${nueva}<p class="error" role="alert" hidden></p><button type="submit" class="boton">Guardar contraseña</button></form></details>${typeof yo.noticias === 'boolean' ? `<details><summary>Lo que me gusta leer</summary><form novalidate data-f="gustos">${gustos()}${error}<button type="submit" class="boton">Guardar</button></form></details><label class="autoriza in-noticias"><input type="checkbox"${yo.noticias ? ' checked' : ''}><span>Quiero recibir por correo las noticias de la comunidad.</span></label><p class="nota in-aviso" role="status"></p>` : ''}`);
       const unirse = L.enlace('Únete a la comunidad', 'bloque:unete', ctx);
       return caja('Ingresar', `<form novalidate><div class="campo"><label for="in-c">Tu correo</label><input id="in-c" name="correo" type="email" autocomplete="username" inputmode="email" maxlength="160"></div><div class="campo"><label for="in-p">Tu contraseña</label><input id="in-p" name="clave" type="password" autocomplete="current-password" maxlength="200"></div><p class="error" role="alert" hidden></p><button type="submit" class="boton ancho">Entrar</button></form>${abierto ? '<p><a class="enlace" href="#/ingresar/clave">Olvidé mi contraseña</a></p><p>¿Todavía no tienes cuenta? <a class="enlace" href="#/ingresar/crear">Créala gratis</a>.</p>' : `<p class="nota">¿Todavía no tienes cuenta? Muy pronto podrás crear la tuya, gratis.${unirse ? ` Mientras tanto: ${unirse}.` : ''}</p>`}`);
     },
     activar(el, listo) {
-      const f = el.querySelector('.in-caja form'), salir = el.querySelector('.in-salir');
+      el.querySelectorAll('[data-f=gustos]').forEach((g) => g.addEventListener('submit', async (e) => {
+        e.preventDefault(); const b = g.querySelector('button'), er = g.querySelector('.error'), temas = [...g.querySelectorAll('[name=temas]:checked')].map((x) => x.value); er.hidden = true; b.disabled = true;
+        const r = await sb.rpc('guardar_mis_gustos', { p_temas: temas }); b.disabled = false;
+        if (r.error) { er.textContent = 'No pudimos guardar tus gustos. Inténtalo de nuevo.'; er.hidden = false; return; }
+        yo.temas = temas; const ok = document.createElement('p'); ok.setAttribute('role', 'status'); ok.innerHTML = '<strong>Guardado.</strong> Puedes cambiarlo cuando quieras desde tu cuenta.'; g.replaceWith(ok);
+        const no = el.querySelector('a[href="#/"].enlace'); if (no) no.textContent = 'Ir al inicio';
+      }));
+      const nt = el.querySelector('.in-noticias input');
+      if (nt) nt.addEventListener('change', async () => {
+        const a = el.querySelector('.in-aviso'), si = nt.checked; nt.disabled = true;
+        const r = await sb.rpc('recibir_noticias', { p_si: si }); nt.disabled = false;
+        if (r.error) { nt.checked = !si; a.textContent = 'No pudimos guardar el cambio. Inténtalo de nuevo.'; } else { yo.noticias = si; a.textContent = si ? 'Listo: vuelves a recibir las noticias.' : 'Listo: no te enviaremos más noticias. Tu cuenta sigue igual.'; }
+      });
+      const f = el.querySelector('.in-caja form:not([data-f=gustos])'), salir = el.querySelector('.in-salir');
       if (salir) salir.addEventListener('click', async () => { salir.disabled = true; try { await L.cuenta.salir(); } catch (e) { /* ya no había sesión */ } listo(); });
       if (!f) return;
       const err = f.querySelector('.error'), bt = f.querySelector('button');
@@ -127,7 +142,7 @@
           if (r.error && !/different/i.test(r.error.message)) return falla(/weak|pwned/i.test(r.error.message) ? 'Esa contraseña es muy fácil de adivinar. Prueba con otra.' : 'No pudimos guardar tu contraseña. Inténtalo de nuevo.', nueva);
           const q = await sb.rpc('crear_mi_cuenta', { p_nombre: n, p_autorizacion: AUTORIZA });
           if (q.error) return falla(q.error.code === 'P0001' ? q.error.message : 'No pudimos terminar. Inténtalo de nuevo.');
-          tramite.poner(null); await leer(); alInicio(); return true;
+          tramite.poner(null); await leer(); history.replaceState(null, '', '#/ingresar/gustos'); listo(true); return true;
         }
       };
       if (pasos[f.dataset.f]) {

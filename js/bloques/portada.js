@@ -23,7 +23,7 @@
       { id: 'etiqueta', nombre: 'Etiqueta sobre la portada', tipo: 'texto', variantes: ['montadas'] },
       { id: 'imagen', nombre: 'Foto', tipo: 'imagen', variantes: ['foto'] }, { id: 'imagenTexto', nombre: 'Describe la foto', tipo: 'texto', variantes: ['foto'] }
     ],
-    inicial: { titulo: 'Los libros se leen mejor en compañía.', texto: 'Somos una comunidad de clubes de lectura en Medellín. Cada semana nos encontramos a conversar lo que leemos: literatura, libros en inglés y lecturas sobre el planeta.', boton: 'Conoce los clubes', destino: 'bloque:clubes', boton2: 'Me apunto', destino2: 'bloque:unete', etiqueta: 'Lo que estamos leyendo', imagen: '', imagenTexto: '' },
+    inicial: { titulo: 'Los libros se leen mejor en compañía.', texto: 'Somos una comunidad de clubes de lectura en Medellín. Cada semana nos encontramos a conversar lo que leemos: literatura, libros en inglés y lecturas sobre el planeta.', boton: 'Conoce los clubes', destino: 'bloque:clubes', boton2: 'Haz parte', destino2: 'pagina:haz-parte', etiqueta: 'Lo que estamos leyendo', imagen: '', imagenTexto: '' },
     dibujar(b, ctx) {
       const v = b.diseno.variante, libros = trio(ctx);
       if (v === 'centrada') return `<div class="dentro pt pt-centrada">${textos(b, ctx)}<div class="pt-fila">${libros.map((x) => L.portada(x.libro, { boton: true, pronto: true })).join('')}</div></div>`;

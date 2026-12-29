@@ -23,6 +23,20 @@
     d.paletas = d.paletas && d.paletas.length ? d.paletas : base.paletas;
     d.estilos = d.estilos || []; d.pie = d.pie || base.pie;
     const sano = (b) => { const def = L.bloques[b.tipo]; b.contenido = Object.assign(L.copiar(def.inicial || {}), b.contenido); b.diseno = Object.assign(L.nuevoBloque(b.tipo).diseno, b.diseno); if (!def.variantes.some((v) => v.id === b.diseno.variante)) b.diseno.variante = def.variantes[0].id; return b; };
+    // Versión 2: «Haz parte» reemplaza a «Me apunto». Se hace una sola vez;
+    // un texto que el equipo haya cambiado se respeta.
+    if (!(d.version >= 2)) {
+      d.version = 2;
+      if (!d.paginas.some((p) => p.slug === 'haz-parte')) { const i = d.paginas.findIndex((p) => p.slug === 'politica-de-datos'); d.paginas.splice(i < 0 ? d.paginas.length : i, 0, base.paginas.find((p) => p.slug === 'haz-parte')); }
+      const pasar = (o, texto = 'texto', destino = 'destino') => { if (o && o[destino] === 'bloque:unete') { o[destino] = 'pagina:haz-parte'; if (['Me apunto', 'Unirme', 'Únete'].includes(o[texto])) o[texto] = 'Haz parte'; } };
+      d.menu = L.copiar(d.menu); pasar(d.menu.boton); (d.menu.items || []).forEach((x) => pasar(x)); ((d.pie.contenido || {}).enlaces || []).forEach((x) => pasar(x));
+      d.paginas.forEach((p) => (p.bloques || []).forEach((b) => {
+        const c = b.contenido || {};
+        if (b.tipo === 'portada') { pasar(c, 'boton'); pasar(c, 'boton2', 'destino2'); }
+        if (b.tipo === 'llamada') pasar(c, 'boton');
+        if (b.tipo === 'unete' && c.boton === 'Me apunto') c.boton = 'Recibir noticias';
+      }));
+    }
     d.paginas.forEach((p) => { p.bloques = (p.bloques || []).filter((b) => L.bloques[b.tipo]).map(sano); });
     sano(d.pie);
     return d;

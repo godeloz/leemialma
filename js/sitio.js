@@ -37,13 +37,16 @@
     return `<div class="mn-barra">${logo}<nav class="mn-nav" id="mn-nav" aria-label="Principal">${items}</nav><div class="mn-acc">${ingresar}${boton}<button type="button" class="mn-bt mn-abrir" aria-expanded="false" aria-controls="mn-nav" aria-label="Menú">${L.ic('menu', 24)}</button>${m.tipo === 'lateral' ? `<button type="button" class="mn-bt mn-plegar" aria-expanded="true" aria-controls="mn-nav" aria-label="Ocultar menú">${L.ic('chevIzq', 22)}</button>` : ''}</div></div>`;
   };
   const pintarPestanas = () => {
-    const m = D.doc.menu, t = $('#pestanas'), items = m.pestanas ? m.items.filter((x) => x.pestana).slice(0, 5).map((x) => enlaceMenu(x, 'ps-e')).join('') : '';
+    const m = D.doc.menu, t = $('#pestanas'), yo = L.cuenta.yo();
+    // Quien ya entró ve «Mi cuenta» en lugar de «Haz parte»
+    const mia = `<a class="ps-e" href="#/ingresar"${ruta().slug === 'ingresar' ? ' aria-current="page"' : ''}>${L.ic('perfil', 22)}<span>Mi cuenta</span></a>`;
+    const items = m.pestanas ? m.items.filter((x) => x.pestana).slice(0, 5).map((x) => (yo && x.destino === 'pagina:haz-parte' ? mia : enlaceMenu(x, 'ps-e'))).join('') : '';
     t.innerHTML = items; t.hidden = !items; document.body.classList.toggle('con-pestanas', !!items);
   };
 
   function pintar(ir) {
     const r = ruta(), doc = D.doc, pagina = doc.paginas.find((p) => p.slug === r.slug);
-    const base = { doc, clubes: D.clubes, libros: D.libros, lecturas: D.lecturas, vista };
+    const base = { doc, clubes: D.clubes, libros: D.libros, lecturas: D.lecturas, vista, ancla: r.ancla };
     ctx = Object.assign(base, { pagina: pagina || { slug: '', bloques: [] } });
     const raiz = document.documentElement;
     raiz.style.cssText = L.varsPaleta(L.paleta(doc, doc.apariencia.paleta));
@@ -67,10 +70,11 @@
   }
   const mover = (ancla) => {
     const el = ancla && $(`#contenido [data-tipo="${CSS.escape(ancla)}"]`);
-    if (el) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); else if (!ancla) window.scrollTo(0, 0);
+    if (el) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); else window.scrollTo(0, 0);
   };
 
   function activarMenu() {
+    document.body.classList.toggle('con-cuenta', !!L.cuenta.yo());
     const cab = $('#menu'), abrir = $('.mn-abrir', cab), plegar = $('.mn-plegar', cab);
     const cajon = (si) => { cab.classList.toggle('abierto', si); abrir.setAttribute('aria-expanded', String(si)); abrir.innerHTML = L.ic(si ? 'cerrar' : 'menu', 24); };
     abrir.addEventListener('click', () => cajon(!cab.classList.contains('abierto')));
@@ -128,6 +132,6 @@
       D = d; pintar(primera && !!ruta().ancla); primera = false;
     });
     // Si ya había entrado, el menú muestra su nombre
-    L.cuenta.revisar().then((si) => { if (si && D) { if (ruta().slug === 'ingresar') pintar(false); else { $('#menu').innerHTML = htmlMenu(); activarMenu(); } } });
+    L.cuenta.revisar().then((si) => { if (si && D) { if (ruta().slug === 'ingresar' || $('#contenido .b-haz-parte')) pintar(false); else { $('#menu').innerHTML = htmlMenu(); pintarPestanas(); activarMenu(); } } });
   }
 })();

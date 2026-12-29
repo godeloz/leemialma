@@ -14,7 +14,7 @@
     tipo: 'llamada', nombre: 'Invitación', que: 'Una frase y un botón.', icono: 'corazon', fondo: 'acento',
     variantes: [{ id: 'franja', nombre: 'Franja completa' }, { id: 'tarjeta', nombre: 'Tarjeta' }],
     campos: [{ id: 'titulo', nombre: 'Frase', tipo: 'texto' }, { id: 'texto', nombre: 'Texto', tipo: 'largo' }, { id: 'boton', nombre: 'Botón', tipo: 'texto' }, { id: 'destino', nombre: '¿A dónde lleva?', tipo: 'destino' }],
-    inicial: { titulo: '¿Te sumas a la próxima lectura?', texto: '', boton: 'Me apunto', destino: 'bloque:unete' },
+    inicial: { titulo: '¿Te sumas a la próxima lectura?', texto: '', boton: 'Haz parte', destino: 'pagina:haz-parte' },
     dibujar: (b, ctx) => `<div class="dentro ll ll-${L.esc(b.diseno.variante)}"><div><h2 class="t-seccion">${L.linea(b.contenido.titulo)}</h2>${b.contenido.texto ? `<p class="entrada">${L.linea(b.contenido.texto)}</p>` : ''}</div>${L.enlace(b.contenido.boton, b.contenido.destino, ctx, 'boton')}</div>`
   });
 
@@ -46,7 +46,7 @@
     tipo: 'pie', nombre: 'Pie de página', que: 'El cierre de todas las páginas.', icono: 'abajo', fondo: 'acento', global: true,
     variantes: [{ id: 'banda', nombre: 'Banda con frase' }, { id: 'columnas', nombre: 'Logo y enlaces' }],
     campos: [{ id: 'titulo', nombre: 'Frase', tipo: 'texto' }, { id: 'texto', nombre: 'Texto', tipo: 'texto' }, { id: 'enlaces', nombre: 'Enlaces', tipo: 'lista', max: 10, uno: 'enlace', campos: [{ id: 'texto', nombre: 'Texto', tipo: 'texto' }, { id: 'destino', nombre: '¿A dónde lleva?', tipo: 'destino' }] }, { id: 'legal', nombre: 'Última línea', tipo: 'texto' }],
-    inicial: { titulo: 'Nos vemos en el próximo encuentro.', texto: '', enlaces: [{ texto: 'Clubes', destino: 'bloque:clubes' }, { texto: 'Álbum', destino: 'pagina:album' }, { texto: 'Únete', destino: 'bloque:unete' }, { texto: 'Política de datos', destino: 'pagina:politica-de-datos' }], legal: 'Lee mi alma · Comunidad de clubes de lectura en Medellín' },
+    inicial: { titulo: 'Nos vemos en el próximo encuentro.', texto: '', enlaces: [{ texto: 'Clubes', destino: 'bloque:clubes' }, { texto: 'Álbum', destino: 'pagina:album' }, { texto: 'Haz parte', destino: 'pagina:haz-parte' }, { texto: 'Política de datos', destino: 'pagina:politica-de-datos' }], legal: 'Lee mi alma · Comunidad de clubes de lectura en Medellín' },
     dibujar(b, ctx) {
       const c = b.contenido, ig = String(ctx.doc.marca.instagram || '').replace(/^@/, '').replace(/[^\w.]/g, ''), wa = L.whatsapp(ctx.doc);
       return `<div class="dentro pi pi-${L.esc(b.diseno.variante)}"><div class="pi-a"><div class="pi-t">${L.logo(ctx.doc, 'pie')}${c.titulo ? `<p class="t-seccion">${L.linea(c.titulo)}</p>` : ''}${c.texto ? `<p>${L.linea(c.texto)}</p>` : ''}</div><nav aria-label="Pie de página"><ul>${(c.enlaces || []).map((x) => L.enlace(x.texto, x.destino, ctx)).filter(Boolean).map((x) => `<li>${x}</li>`).join('')}${ig ? `<li><a class="enlace" href="https://www.instagram.com/${ig}/" target="_blank" rel="noopener">${L.ic('insta')}@${ig}</a></li>` : ''}${wa ? `<li><a class="enlace" href="${L.esc(wa)}" target="_blank" rel="noopener">${L.ic('whatsapp')}WhatsApp</a></li>` : ''}</ul></nav></div><p class="nota">© ${new Date().getFullYear()} ${L.esc(c.legal)}</p></div>`;

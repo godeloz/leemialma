@@ -10,6 +10,46 @@
     dibujar: (b, ctx) => `<div class="dentro">${L.cabecera(b, ctx)}<ul class="cf-g cf-${L.esc(b.diseno.variante)}">${(b.contenido.lista || []).map((x) => `<li>${b.diseno.variante === 'tarjetas' ? L.ic(x.icono, 34, 1.4) : ''}<span class="cf-n">${L.esc(x.cifra)}</span><span class="cf-t">${L.esc(x.texto)}</span></li>`).join('')}</ul></div>`
   });
 
+  // Los temas se editan en un solo lugar: el bloque «Únete a la comunidad»
+  const unete = (doc) => { for (const p of doc.paginas) { const b = p.bloques.find((x) => x.tipo === 'unete'); if (b) return b; } return L.nuevoBloque('unete'); };
+  L.conRegistro = (doc) => !!(doc.menu.ingresar || {}).registro;
+  L.temas = (doc) => (unete(doc).contenido.temas || []).map((t) => t.texto).filter(Boolean);
+  L.chips = (temas, puestos = []) => [...new Set([...temas, ...puestos])].filter(Boolean).map((t) => `<label class="chip"><input type="checkbox" name="temas" value="${L.esc(t)}"${puestos.includes(t) ? ' checked' : ''}>${L.ic('check', 16, 2.2)}<span>${L.esc(t)}</span></label>`).join('');
+
+  L.bloque({
+    tipo: 'haz-parte', nombre: 'Haz parte: elegir', que: 'Dos caminos: crear una cuenta o solo recibir noticias.', icono: 'mano', fondo: 'fondo',
+    variantes: [{ id: 'tarjetas', nombre: 'Dos tarjetas' }],
+    campos: [
+      { id: 'titulo', nombre: 'Título', tipo: 'texto' }, { id: 'texto', nombre: 'Texto', tipo: 'largo' },
+      { id: 'cuenta', nombre: 'Cuenta: título', tipo: 'texto' }, { id: 'cuentaTexto', nombre: 'Cuenta: texto', tipo: 'largo' },
+      { id: 'cuentaLista', nombre: 'Cuenta: qué incluye', tipo: 'lista', max: 5, uno: 'punto', campos: [{ id: 'texto', nombre: 'Texto', tipo: 'texto' }] },
+      { id: 'cuentaBoton', nombre: 'Cuenta: botón', tipo: 'texto' },
+      { id: 'noticias', nombre: 'Noticias: título', tipo: 'texto' }, { id: 'noticiasTexto', nombre: 'Noticias: texto', tipo: 'largo' },
+      { id: 'noticiasLista', nombre: 'Noticias: qué incluye', tipo: 'lista', max: 5, uno: 'punto', campos: [{ id: 'texto', nombre: 'Texto', tipo: 'texto' }] },
+      { id: 'noticiasBoton', nombre: 'Noticias: botón', tipo: 'texto', ayuda: 'Los temas y la autorización del formulario se editan en el bloque «Únete a la comunidad».' }
+    ],
+    inicial: {
+      titulo: 'Haz parte de la comunidad.', texto: 'Elige cómo quieres estar cerca. Las dos opciones son gratis.',
+      cuenta: 'Quiero crear una cuenta', cuentaTexto: 'Tu lugar en Lee mi alma. Con ella vas a poder entrar a los clubes y participar en lo que viene.',
+      cuentaLista: [{ texto: 'También recibes las noticias de la comunidad' }, { texto: 'Nos cuentas qué te gusta leer' }, { texto: 'Cambias tus preferencias cuando quieras' }], cuentaBoton: 'Crear mi cuenta',
+      noticias: 'Solo quiero recibir noticias', noticiasTexto: 'Te escribimos cuando haya algo bueno que contarte. Sin cuenta ni contraseña.',
+      noticiasLista: [{ texto: 'Clubes, libros y encuentros' }, { texto: 'Nos cuentas qué te gusta leer' }, { texto: 'Puedes crear tu cuenta después, con el mismo correo' }], noticiasBoton: 'Recibir noticias'
+    },
+    dibujar(b, ctx) {
+      const c = b.contenido, yo = L.cuenta && !ctx.vista && L.cuenta.yo();
+      if (yo) return `<div class="dentro hp-ya"><h2 class="t-seccion">Ya haces parte${yo.nombre ? `, ${L.esc(yo.nombre.split(' ')[0])}` : ''}.</h2><p class="entrada">En tu cuenta puedes cambiar lo que te gusta leer y decidir si recibes noticias.</p><div class="acciones"><a class="boton" href="#/ingresar">Ir a mi cuenta</a></div></div>`;
+      const registro = L.conRegistro(ctx.doc);
+      if (ctx.ancla === 'noticias' || !registro) {
+        const u = unete(ctx.doc), x = Object.assign({}, u, { id: b.id, diseno: Object.assign({}, u.diseno, { variante: 'sencillo' }), contenido: Object.assign({}, u.contenido, { titulo: registro ? c.noticias : c.titulo }) });
+        return L.bloques.unete.dibujar(x, ctx) + (registro ? `<div class="dentro hp-volver"><a class="enlace" href="#/${L.esc(ctx.pagina.slug)}">Volver a elegir</a></div>` : '');
+      }
+      const lista = (l) => `<ul class="un-b">${(l || []).filter((x) => x.texto).map((x) => `<li>${L.ic('check', 20, 2.2)}<span>${L.linea(x.texto)}</span></li>`).join('')}</ul>`;
+      const caja = (cl, t, tx, l, bt, h, cb) => `<article class="hp-c ${cl}"><h3 class="t-tarjeta">${L.linea(t)}</h3><p>${L.linea(tx)}</p>${lista(l)}<a class="boton ancho ${cb}" href="${L.esc(h)}">${L.esc(bt || t)}</a></article>`;
+      return `<div class="dentro">${L.cabecera(b, ctx)}<div class="hp-g">${caja('hp-cuenta', c.cuenta, c.cuentaTexto, c.cuentaLista, c.cuentaBoton, '#/ingresar/crear', '')}${caja('hp-noticias', c.noticias, c.noticiasTexto, c.noticiasLista, c.noticiasBoton, `#/${ctx.pagina.slug}/noticias`, 'hp-borde')}</div><p class="hp-pie">¿Ya tienes cuenta? <a class="enlace" href="#/ingresar">Ingresa</a>.</p></div>`;
+    },
+    activar(el, b, ctx) { if (el.querySelector('form')) L.bloques.unete.activar(el, Object.assign({}, b, { contenido: unete(ctx.doc).contenido }), ctx); }
+  });
+
   L.bloque({
     tipo: 'unete', nombre: 'Únete a la comunidad', que: 'Formulario para dejar nombre, correo y temas. No crea una cuenta.', icono: 'mano', fondo: 'fondo',
     variantes: [{ id: 'panel', nombre: 'Panel de color y formulario' }, { id: 'tarjeta', nombre: 'Texto y tarjeta' }, { id: 'sencillo', nombre: 'Solo el formulario' }],
@@ -29,7 +69,7 @@
       beneficios: [{ texto: 'Sabes qué va a leer cada club' }, { texto: 'Te avisamos cuando empieza un ciclo' }, { texto: 'Nos cuentas qué te gusta leer' }],
       formulario: 'Tus datos', pregunta: '¿Qué te gusta leer?',
       temas: ['Novela', 'Cuento', 'Poesía', 'Crónica', 'Ensayo', 'Autoras latinoamericanas', 'Libros en inglés', 'Naturaleza y ecología', 'Ciencia', 'Clásicos', 'Fantasía y ciencia ficción', 'Memorias'].map((texto) => ({ texto })),
-      boton: 'Me apunto', autoriza: 'Autorizo a Lee mi alma a guardar mis datos y a escribirme sobre los clubes, los libros y los encuentros.',
+      boton: 'Recibir noticias', autoriza: 'Autorizo a Lee mi alma a guardar mis datos y a escribirme sobre los clubes, los libros y los encuentros.',
       graciasTitulo: '¡Ya haces parte!', gracias: 'Guardamos tus datos. Te escribimos cuando haya algo bueno que contarte.', whatsapp: 'Escríbenos por WhatsApp'
     },
     dibujar(b, ctx) {
@@ -41,11 +81,12 @@
 <${h} class="t-tarjeta">${L.linea(v === 'sencillo' ? c.titulo : c.formulario)}</${h}>
 <div class="campo"><label for="${k}-n">Tu nombre</label><input id="${k}-n" name="nombre" type="text" autocomplete="name" maxlength="80" required><p class="error" id="${k}-ne" hidden></p></div>
 <div class="campo"><label for="${k}-c">Tu correo</label><input id="${k}-c" name="correo" type="email" autocomplete="email" inputmode="email" maxlength="160" required><p class="error" id="${k}-ce" hidden></p></div>
-${(c.temas || []).length ? `<fieldset><legend>${L.esc(c.pregunta)} <span class="nota">Puedes elegir varios</span></legend><div class="chips">${c.temas.filter((t) => t.texto).map((t) => `<label class="chip"><input type="checkbox" name="temas" value="${L.esc(t.texto)}">${L.ic('check', 16, 2.2)}<span>${L.esc(t.texto)}</span></label>`).join('')}</div></fieldset>` : ''}
+${(c.temas || []).length ? `<fieldset><legend>${L.esc(c.pregunta)} <span class="nota">Puedes elegir varios</span></legend><div class="chips">${L.chips(c.temas.map((t) => t.texto))}</div></fieldset>` : ''}
 <p class="trampa" aria-hidden="true"><label>No llenes esto<input name="sitio_web" tabindex="-1" autocomplete="off"></label></p>
 <div class="campo"><label class="autoriza"><input type="checkbox" name="autoriza" required><span>${L.linea(c.autoriza)}${pol}</span></label><p class="error" id="${k}-ae" hidden></p></div>
 <p class="error" data-general role="alert" hidden></p>
-<button type="submit" class="boton ancho">${L.esc(c.boton || 'Me apunto')}</button>
+<button type="submit" class="boton ancho">${L.esc(c.boton || 'Recibir noticias')}</button>
+${L.conRegistro(ctx.doc) ? '<p class="nota solo-visita">¿Prefieres crear una cuenta? <a class="enlace" href="#/ingresar/crear">Es gratis</a>.</p>' : ''}
 ${wa && c.whatsapp ? `<a class="enlace centro" href="${L.esc(wa)}" target="_blank" rel="noopener">${L.esc(c.whatsapp)}</a>` : ''}</form></div></div>`;
     },
     activar(el, b, ctx) {
@@ -70,7 +111,7 @@ ${wa && c.whatsapp ? `<a class="enlace centro" href="${L.esc(wa)}" target="_blan
         try {
           await L.datos.unirse({ nombre: nombre.value.trim(), correo: correo.value.trim(), temas: [...f.querySelectorAll('[name=temas]:checked')].map((x) => x.value), autorizacion: b.contenido.autoriza, origen: ctx.pagina.slug, trampa: f.elements.sitio_web.value });
           const g = document.createElement('div'); g.className = 'gracias'; g.tabIndex = -1;
-          g.innerHTML = `${L.ic('corazon', 44, 1.4)}<h3 class="t-tarjeta">${L.linea(b.contenido.graciasTitulo)}</h3><p>${L.linea(b.contenido.gracias)}</p>`;
+          g.innerHTML = `${L.ic('corazon', 44, 1.4)}<h3 class="t-tarjeta">${L.linea(b.contenido.graciasTitulo)}</h3><p>${L.linea(b.contenido.gracias)}</p>${L.conRegistro(ctx.doc) ? '<p class="solo-visita">Si quieres, <a class="enlace" href="#/ingresar/crear">crea también tu cuenta</a> con este mismo correo.</p>' : ''}`;
           f.replaceWith(g); g.focus();
         } catch (e) { general.textContent = e.message; general.hidden = false; bt.disabled = false; bt.textContent = antes; }
       });
