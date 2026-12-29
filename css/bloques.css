@@ -124,3 +124,6 @@
 .hp-cuenta{background:var(--acento);color:var(--sobre-acento);box-shadow:none}.hp-borde{--boton:transparent;--sobre-boton:var(--tinta);border:2px solid var(--tinta)}
 .hp-pie{margin-top:28px;text-align:center}.hp-volver{margin-top:24px;text-align:center}.hp-ya{display:flex;flex-direction:column;gap:22px;align-items:flex-start}
 @media (max-width:760px){.hp-g{grid-template-columns:minmax(0,1fr);gap:16px}}
+.tel{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:8px}.tel select{min-height:52px;width:100%;padding:0 10px;border-radius:var(--r-campo);border:1.5px solid color-mix(in srgb,var(--tinta) 62%,transparent);background:var(--fondo);color:inherit;font:inherit;text-overflow:ellipsis}
+.campo input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;text-align:left;color:inherit;font:inherit}.in-dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media (max-width:480px){.in-dos,.tel{grid-template-columns:minmax(0,1fr)}}

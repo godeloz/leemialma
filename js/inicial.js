@@ -48,11 +48,12 @@ Lee mi alma, comunidad de clubes de lectura en Medellín, Colombia.
 ## Qué guardamos
 Si te unes a la comunidad: tu nombre, tu correo, los temas que te gusta leer, la fecha en que te uniste y el texto que autorizaste. Para evitar abusos del formulario, guardamos por un día una huella cifrada de la dirección desde la que se envía.
 
-Si creas una cuenta, guardamos también la fecha en que la creaste y la de tu última entrada. Tu contraseña se guarda cifrada y nadie del equipo puede verla.
+Si creas una cuenta, guardamos tus nombres y apellidos, tu correo, tu celular, tu dirección y tu fecha de nacimiento. También la fecha en que la creaste y la de tu última entrada. Tu contraseña se guarda cifrada y nadie del equipo puede verla.
 
 ## Para qué los usamos
 - Escribirte sobre los clubes, los libros y los encuentros.
 - Confirmar tu correo y dejarte entrar a tu cuenta.
+- Contactarte por los clubes en los que participes, hacerte envíos y celebrar tu cumpleaños.
 - Conocer qué le interesa leer a la comunidad.
 
 No vendemos tus datos ni se los entregamos a otras personas para que te hagan publicidad. La información se guarda en Supabase, el servicio donde está nuestra base de datos, y los correos del sitio se envían con Resend.

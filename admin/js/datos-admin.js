@@ -38,8 +38,8 @@
       return todo;
     },
     cuentas: async () => {
-      const r = await sb.rpc('listar_cuentas');
-      if (r.error && r.error.code === 'PGRST202') throw new Error('Falta correr 03-cuentas.sql en Supabase. Los pasos están en GUIA-CUENTAS.md.');
+      const r = await sb.rpc('listar_personas');
+      if (r.error && r.error.code === 'PGRST202') throw new Error('Falta correr 06-datos-y-superadmin.sql en Supabase.');
       return bien(r);
     },
     async cuenta(accion, datos) {
