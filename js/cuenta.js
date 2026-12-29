@@ -4,7 +4,30 @@
 (function () {
   const L = window.LMA, C = window.LMA_CONFIG || {};
   const AUTORIZA = 'Autorizo a Lee mi alma a guardar mis datos y a escribirme sobre los clubes, los libros y los encuentros.';
-  let sb = null, cargando = null, yo = null;
+  let sb = null, cargando = null, yo = null, abrirClave = false;
+  const CORREO = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/, ESPERA = 60;
+  /* Lo escrito antes del código. En el celular, ir a mirar el correo puede
+     recargar la página: se guarda en esta pestaña hasta terminar. */
+  let paso = null;
+  const tramite = {
+    leer() { if (!paso) { try { paso = JSON.parse(sessionStorage.getItem('lma:registro')); } catch (e) { /* bloqueado */ } } return paso; },
+    poner(t) { paso = t; try { if (t) sessionStorage.setItem('lma:registro', JSON.stringify(t)); else sessionStorage.removeItem('lma:registro'); } catch (e) { /* bloqueado */ } }
+  };
+  const pedirCodigo = async (t) => {
+    await cliente();
+    const crear = t.modo === 'crear';
+    const r = await sb.auth.signInWithOtp({ email: t.correo, options: Object.assign({ shouldCreateUser: crear }, crear ? { data: { nombre: t.nombre, origen: 'sitio' } } : {}) });
+    if (r.error) {
+      const m = r.error.message, c = r.error.code || '';
+      // Al recuperar no se revela si el correo tiene cuenta
+      if (!crear && (c === 'otp_disabled' || /signups not allowed/i.test(m))) { /* sigue igual */ }
+      else if (r.error.status === 429 || /rate|security purposes/i.test(m)) throw new Error('Ya pedimos un código hace poco. Espera un minuto y prueba otra vez.');
+      else if (/banned/i.test(m)) throw new Error('Esta cuenta está desactivada. Escríbenos si crees que es un error.');
+      else if (/invalid/i.test(m)) throw new Error('Revisa el correo: algo no está bien.');
+      else throw new Error('No pudimos enviar el código. Inténtalo de nuevo en unos minutos.');
+    }
+    tramite.poner(Object.assign({}, t, { enviado: Date.now() }));
+  };
   const clave = () => { try { return 'sb-' + new URL(C.url).hostname.split('.')[0] + '-auth-token'; } catch (e) { return ''; } };
   const cliente = () => {
     if (sb) return Promise.resolve(sb);
@@ -22,8 +45,9 @@
     if (!s) { yo = null; return; }
     let r = await sb.rpc('mi_cuenta');
     if (r.error) r = await sb.from('perfiles').select('nombre,rol').eq('id', s.user.id).maybeSingle(); // antes de correr 03-cuentas.sql
+    if (r.error) throw new Error('No pudimos abrir tu cuenta. Inténtalo de nuevo.');
     const p = r.data || {};
-    yo = { correo: s.user.email, nombre: p.nombre || '', admin: p.rol === 'admin' && p.activo !== false, pendiente: !!p.pendiente, autorizar: p.autorizo === false && p.rol !== 'admin' };
+    yo = { nueva: !r.data, correo: s.user.email, nombre: p.nombre || '', admin: p.rol === 'admin' && p.activo !== false, pendiente: !!p.pendiente, autorizar: p.autorizo === false && p.rol !== 'admin' };
   };
   L.cuenta = {
     yo: () => yo,
@@ -34,23 +58,86 @@
       if (r.error) throw new Error(/invalid login/i.test(r.error.message) ? 'El correo o la contraseña no coinciden.' : /banned/i.test(r.error.message) ? 'Esta cuenta está desactivada. Escríbenos si crees que es un error.' : /not confirmed/i.test(r.error.message) ? 'Falta confirmar tu correo. Busca el mensaje que te enviamos.' : /rate|too many/i.test(r.error.message) ? 'Van muchos intentos seguidos. Espera un minuto y prueba otra vez.' : 'No pudimos entrar. Revisa tu conexión e inténtalo de nuevo.');
       await leer();
     },
-    async salir() { await cliente(); await sb.auth.signOut({ scope: 'local' }); yo = null; },
+    async salir() { await cliente(); await sb.auth.signOut({ scope: 'local' }); yo = null; abrirClave = false; tramite.poner(null); },
 
     /* La página #/ingresar */
-    dibujar(ctx) {
+    dibujar(ctx, donde) {
       const caja = (t, d) => `<section class="bloque fondo-fondo esp-normal b-ingresar"><div class="dentro"><div class="un-f in-caja"><h1 class="t-seccion">${t}</h1>${d}</div></div></section>`;
       const pol = ctx.doc.paginas.some((p) => p.slug === 'politica-de-datos') ? ' <a class="enlace" href="#/politica-de-datos">Lee la política de datos</a>.' : '';
       const nueva = `<div class="campo"><label for="in-n">Tu contraseña nueva</label><input id="in-n" name="nueva" type="password" autocomplete="new-password" maxlength="200"><p class="nota">Mínimo 8 caracteres.</p></div>`;
+      const autoriza = `<label class="autoriza"><input type="checkbox" name="autoriza"><span>${AUTORIZA}${pol}</span></label>`, error = '<p class="error" role="alert" hidden></p>';
+      const campo = (id, rotulo, atrib) => `<div class="campo"><label for="${id}">${rotulo}</label><input id="${id}" ${atrib}></div>`;
+      const elCorreo = (v) => campo('in-c', 'Tu correo', `name="correo" type="email" autocomplete="email" inputmode="email" maxlength="160" value="${L.esc(v || '')}"`);
+      const abierto = !!(ctx.doc.menu.ingresar || {}).registro, t = tramite.leer();
+      // Confirmó el correo y le falta su perfil
+      if (yo && yo.nueva) {
+        const ya = t && t.modo === 'crear' && t.correo === yo.correo.toLowerCase();
+        return caja('Crea tu contraseña.', `<p>Confirmamos tu correo, ${L.esc(yo.correo)}. Con esto terminas.</p><form novalidate data-f="nueva"><input type="email" name="usuario" autocomplete="username" value="${L.esc(yo.correo)}" hidden>${ya ? '' : campo('in-m', 'Tu nombre', 'name="nombre" autocomplete="name" maxlength="80"')}${nueva}${ya ? '' : autoriza}${error}<button type="submit" class="boton ancho">Crear mi cuenta</button></form><button type="button" class="enlace in-salir">Cancelar</button>`);
+      }
+      if (!yo && abierto && donde === 'codigo' && t) return caja('Escribe el código.', `<p>${t.modo === 'crear' ? `Lo enviamos a <strong>${L.esc(t.correo)}</strong>.` : `Si <strong>${L.esc(t.correo)}</strong> tiene cuenta, le llega un código en un momento.`} Si no lo ves, busca en correo no deseado.</p><form novalidate data-f="codigo">${campo('in-k', 'Código', 'name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="12" class="in-codigo"')}${error}<button type="submit" class="boton ancho">Confirmar</button></form><div class="in-mas"><button type="button" class="enlace in-otra">Enviar otro código</button><a class="enlace" href="#/ingresar/${t.modo === 'crear' ? 'crear' : 'clave'}">Cambiar el correo</a></div><p class="nota in-aviso" role="status"></p>`);
+      if (!yo && abierto && donde === 'crear') return caja('Crea tu cuenta.', `<p>Es gratis. Te enviamos un código para confirmar tu correo y después eliges tu contraseña.</p><form novalidate data-f="crear">${campo('in-m', 'Tu nombre', `name="nombre" autocomplete="name" maxlength="80" value="${L.esc((t && t.nombre) || '')}"`)}${elCorreo(t && t.correo)}${autoriza}${error}<button type="submit" class="boton ancho">Enviarme el código</button></form><p>¿Ya tienes cuenta? <a class="enlace" href="#/ingresar">Entra</a>.</p>`);
+      if (!yo && abierto && donde === 'clave') return caja('Entra con un código.', `<p>Escribe tu correo y te enviamos un código. Al entrar puedes poner una contraseña nueva.</p><form novalidate data-f="olvide">${elCorreo(t && t.correo)}${error}<button type="submit" class="boton ancho">Enviarme el código</button></form><p><a class="enlace" href="#/ingresar">Volver a Ingresar</a></p>`);
       if (yo && (yo.pendiente || yo.autorizar)) return caja(yo.pendiente ? 'Crea tu contraseña.' : 'Un último paso.', `<p>${yo.pendiente ? 'Entraste con una clave temporal. Pon una que solo tú conozcas.' : 'Necesitamos tu autorización para guardar tus datos.'}</p><form novalidate data-f="completar">${yo.pendiente ? nueva : ''}${yo.autorizar ? `<label class="autoriza"><input type="checkbox" name="autoriza"><span>${AUTORIZA}${pol}</span></label>` : ''}<p class="error" role="alert" hidden></p><button type="submit" class="boton ancho">Guardar y seguir</button></form><button type="button" class="enlace in-salir">Cerrar sesión</button>`);
-      if (yo) return caja(yo.nombre ? `Hola, ${L.esc(yo.nombre.split(' ')[0])}.` : 'Ya entraste.', `<p>Entraste con ${L.esc(yo.correo)}.</p><div class="acciones">${yo.admin ? '<a class="boton" href="admin/">Ir al administrador</a>' : '<a class="boton" href="#/">Ir al inicio</a>'}<button type="button" class="enlace in-salir">Cerrar sesión</button></div><details><summary>Cambiar mi contraseña</summary><form novalidate data-f="cambiar">${nueva}<p class="error" role="alert" hidden></p><button type="submit" class="boton">Guardar contraseña</button></form></details>`);
+      if (yo) return caja(yo.nombre ? `Hola, ${L.esc(yo.nombre.split(' ')[0])}.` : 'Ya entraste.', `<p>Entraste con ${L.esc(yo.correo)}.</p><div class="acciones">${yo.admin ? '<a class="boton" href="admin/">Ir al administrador</a>' : '<a class="boton" href="#/">Ir al inicio</a>'}<button type="button" class="enlace in-salir">Cerrar sesión</button></div><details${abrirClave ? ' open' : ''}><summary>Cambiar mi contraseña</summary><form novalidate data-f="cambiar">${nueva}<p class="error" role="alert" hidden></p><button type="submit" class="boton">Guardar contraseña</button></form></details>`);
       const unirse = L.enlace('Únete a la comunidad', 'bloque:unete', ctx);
-      return caja('Ingresar', `<form novalidate><div class="campo"><label for="in-c">Tu correo</label><input id="in-c" name="correo" type="email" autocomplete="username" inputmode="email" maxlength="160"></div><div class="campo"><label for="in-p">Tu contraseña</label><input id="in-p" name="clave" type="password" autocomplete="current-password" maxlength="200"></div><p class="error" role="alert" hidden></p><button type="submit" class="boton ancho">Entrar</button></form><p class="nota">¿Todavía no tienes cuenta? Muy pronto podrás crear la tuya, gratis.${unirse ? ` Mientras tanto: ${unirse}.` : ''}</p>`);
+      return caja('Ingresar', `<form novalidate><div class="campo"><label for="in-c">Tu correo</label><input id="in-c" name="correo" type="email" autocomplete="username" inputmode="email" maxlength="160"></div><div class="campo"><label for="in-p">Tu contraseña</label><input id="in-p" name="clave" type="password" autocomplete="current-password" maxlength="200"></div><p class="error" role="alert" hidden></p><button type="submit" class="boton ancho">Entrar</button></form>${abierto ? '<p><a class="enlace" href="#/ingresar/clave">Olvidé mi contraseña</a></p><p>¿Todavía no tienes cuenta? <a class="enlace" href="#/ingresar/crear">Créala gratis</a>.</p>' : `<p class="nota">¿Todavía no tienes cuenta? Muy pronto podrás crear la tuya, gratis.${unirse ? ` Mientras tanto: ${unirse}.` : ''}</p>`}`);
     },
     activar(el, listo) {
       const f = el.querySelector('.in-caja form'), salir = el.querySelector('.in-salir');
       if (salir) salir.addEventListener('click', async () => { salir.disabled = true; try { await L.cuenta.salir(); } catch (e) { /* ya no había sesión */ } listo(); });
       if (!f) return;
       const err = f.querySelector('.error'), bt = f.querySelector('button');
+      const falla = (m, campo) => { err.textContent = m; err.hidden = false; if (campo) campo.focus(); };
+      const alInicio = () => { history.replaceState(null, '', '#/ingresar'); listo(true); };
+      const otra = el.querySelector('.in-otra');
+      if (otra) {
+        const aviso = el.querySelector('.in-aviso');
+        const contar = () => { if (!otra.isConnected) return; const t = tramite.leer(), s = t ? Math.ceil(ESPERA - (Date.now() - t.enviado) / 1000) : 0; otra.disabled = s > 0; otra.textContent = s > 0 ? `Enviar otro código en ${s} s` : 'Enviar otro código'; if (s > 0) setTimeout(contar, 1000); };
+        contar();
+        otra.addEventListener('click', async () => { otra.disabled = true; err.hidden = true; try { await pedirCodigo(tramite.leer()); aviso.textContent = 'Te enviamos otro código. El anterior ya no sirve.'; contar(); } catch (x) { falla(x.message); otra.disabled = false; } });
+      }
+      const pasos = {
+        async crear() {
+          const { nombre, correo, autoriza } = f.elements, n = nombre.value.trim(), c = correo.value.trim().toLowerCase();
+          if (n.length < 2) return falla('Escribe tu nombre.', nombre);
+          if (!CORREO.test(c)) return falla('Revisa el correo: algo le falta.', correo);
+          if (!autoriza.checked) return falla('Marca la autorización para seguir.', autoriza);
+          await pedirCodigo({ modo: 'crear', nombre: n, correo: c }); location.hash = '#/ingresar/codigo'; return true;
+        },
+        async olvide() {
+          const c = f.elements.correo.value.trim().toLowerCase();
+          if (!CORREO.test(c)) return falla('Revisa el correo: algo le falta.', f.elements.correo);
+          await pedirCodigo({ modo: 'clave', correo: c }); location.hash = '#/ingresar/codigo'; return true;
+        },
+        async codigo() {
+          const k = f.elements.codigo, token = k.value.replace(/\D/g, ''), t = tramite.leer();
+          if (token.length < 6) return falla('Escribe el código completo, tal como llegó al correo.', k);
+          await cliente();
+          const r = await sb.auth.verifyOtp({ email: t.correo, token, type: 'email' });
+          if (r.error) return falla(r.error.status === 429 ? 'Van muchos intentos seguidos. Espera un minuto y prueba otra vez.' : /banned/i.test(r.error.message) ? 'Esta cuenta está desactivada. Escríbenos si crees que es un error.' : /expired|invalid/i.test(r.error.message) ? 'El código no coincide o ya venció. Revísalo o pide otro.' : 'No pudimos confirmar el código. Revisa tu conexión e inténtalo de nuevo.', k);
+          await leer(); abrirClave = t.modo === 'clave'; if (!yo.nueva) tramite.poner(null); alInicio(); return true;
+        },
+        async nueva() {
+          const { nombre, nueva, autoriza } = f.elements, t = tramite.leer() || {}, n = nombre ? nombre.value.trim() : t.nombre;
+          if (nombre && n.length < 2) return falla('Escribe tu nombre.', nombre);
+          if (nueva.value.length < 8) return falla('Usa por lo menos 8 caracteres.', nueva);
+          if (autoriza && !autoriza.checked) return falla('Marca la autorización para seguir.', autoriza);
+          const r = await sb.auth.updateUser({ password: nueva.value, data: { nombre: n, origen: 'sitio' } });
+          // Repetir la misma no es un error: el intento anterior pudo quedar a medias
+          if (r.error && !/different/i.test(r.error.message)) return falla(/weak|pwned/i.test(r.error.message) ? 'Esa contraseña es muy fácil de adivinar. Prueba con otra.' : 'No pudimos guardar tu contraseña. Inténtalo de nuevo.', nueva);
+          const q = await sb.rpc('crear_mi_cuenta', { p_nombre: n, p_autorizacion: AUTORIZA });
+          if (q.error) return falla(q.error.code === 'P0001' ? q.error.message : 'No pudimos terminar. Inténtalo de nuevo.');
+          tramite.poner(null); await leer(); alInicio(); return true;
+        }
+      };
+      if (pasos[f.dataset.f]) {
+        f.addEventListener('submit', async (e) => {
+          e.preventDefault(); err.hidden = true; bt.disabled = true; let bien = false;
+          try { bien = await pasos[f.dataset.f](); } catch (x) { falla(x.message); }
+          if (!bien) bt.disabled = false;
+        });
+        return;
+      }
       f.addEventListener('submit', async (e) => {
         e.preventDefault(); err.hidden = true;
         if (f.dataset.f) {

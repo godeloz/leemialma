@@ -53,7 +53,7 @@
     const cab = $('#menu'); cab.innerHTML = htmlMenu(); pintarPestanas();
     const main = $('#contenido');
     const cuenta = r.slug === 'ingresar';
-    main.innerHTML = cuenta ? L.cuenta.dibujar(ctx) : pagina ? pagina.bloques.map(htmlBloque).join('') : `<section class="bloque fondo-fondo esp-amplio ali-centro"><div class="dentro"><h1 class="t-seccion">Esta página no existe.</h1><p class="entrada">Puede que haya cambiado de lugar.</p><div class="acciones"><a class="boton" href="#/">Volver al inicio</a></div></div></section>`;
+    main.innerHTML = cuenta ? L.cuenta.dibujar(ctx, r.ancla) : pagina ? pagina.bloques.map(htmlBloque).join('') : `<section class="bloque fondo-fondo esp-amplio ali-centro"><div class="dentro"><h1 class="t-seccion">Esta página no existe.</h1><p class="entrada">Puede que haya cambiado de lugar.</p><div class="acciones"><a class="boton" href="#/">Volver al inicio</a></div></div></section>`;
     $('#pie').innerHTML = htmlBloque(doc.pie);
     if (cuenta) L.cuenta.activar(main, (foco) => { pintar(false); if (foco) main.focus(); });
     // El primer bloque da el título de la página si no lo trae
@@ -63,7 +63,7 @@
     const ico = L.imagenSegura(doc.marca.logos.icono && doc.marca.logos.icono.url); if (ico) $$('link[rel~=icon],link[rel=apple-touch-icon]').forEach((l) => { l.href = ico; });
     activarMenu();
     raiz.classList.add('listo');
-    if (ir) mover(r.ancla);
+    if (ir) mover(cuenta ? '' : r.ancla);
   }
   const mover = (ancla) => {
     const el = ancla && $(`#contenido [data-tipo="${CSS.escape(ancla)}"]`);
@@ -123,7 +123,7 @@
     let primera = true;
     L.datos.cargar((d) => {
       // Si alguien está llenando el formulario, el cambio espera a la próxima visita
-      if (!primera && ruta().slug === 'ingresar') { D = d; return; }
+      if (!primera && ruta().slug === 'ingresar' && (L.cuenta.yo() || $$('.in-caja input').some((i) => (i.type === 'checkbox' ? i.checked : i.value)))) { D = d; return; }
       if (!primera && $('.un-f form') && $$('.un-f input').some((i) => (i.type === 'checkbox' ? i.checked : i.value))) return;
       D = d; pintar(primera && !!ruta().ancla); primera = false;
     });
