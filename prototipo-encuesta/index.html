@@ -5,19 +5,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#FBF3EC">
+<meta name="theme-color" content="#FFFFFF">
 <title>Prototipo: encuesta de lecturas · Lee mi alma</title>
 <link rel="stylesheet" href="../css/base.css">
-<link rel="stylesheet" href="encuesta.css">
+<link rel="stylesheet" href="encuesta.css?v=2">
 </head>
 <body>
-<div class="aviso-p"><span>Prototipo: nada se envía.</span><button type="button" id="reiniciar">Empezar de nuevo</button></div>
+<div class="aviso-p"><span>Prototipo</span><button type="button" id="colores" aria-expanded="false" aria-controls="panel">Colores</button><button type="button" id="reiniciar">Empezar de nuevo</button></div>
 <main id="app" tabindex="-1"></main>
+<div id="gesto" aria-hidden="true"></div>
+<dialog id="sinopsis" aria-labelledby="sn-t"></dialog>
+<aside id="panel" aria-label="Colores de la encuesta" hidden></aside>
 <div id="voz" class="oculto-v" aria-live="polite"></div>
 <noscript>Activa JavaScript para ver el prototipo.</noscript>
 <script src="../js/nucleo.js"></script>
 <script src="../js/inicial.js"></script>
-<script src="libros.js"></script>
-<script src="encuesta.js"></script>
+<script src="libros.js?v=2"></script>
+<script src="encuesta.js?v=2"></script>
 </body>
 </html>

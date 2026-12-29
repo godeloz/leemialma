@@ -83,7 +83,7 @@ window.LIBROS_ENCUESTA = [
   "titulo": "El cielo de la selva",
   "autor": "Elaine Vilar Madruga",
   "sinopsis": "Una selva impone condiciones extremas sobre las vidas de sus habitantes. Los cuerpos y los vínculos se someten a un orden violento. La maternidad aparece ligada a sacrificios y mandatos. El paisaje adquiere una presencia amenazante. La novela cuestiona las jerarquías de género mediante el horror.",
-  "portada": "https://covers.openlibrary.org/b/id/15254189-L.jpg"
+  "portada": "https://imagessl2.casadellibro.com/a/l/s7/12/9791399081312.webp"
  },
  {
   "id": "la-escuela-de-canto",
@@ -111,7 +111,7 @@ window.LIBROS_ENCUESTA = [
   "titulo": "Furia",
   "autor": "Clyo Mendoza",
   "sinopsis": "En un paisaje desértico atravesado por la guerra convergen dos desertores. Sus historias se entrelazan con vínculos familiares y afectivos. La violencia y el deseo transforman la experiencia del cuerpo. Los elementos míticos alteran la frontera entre humanidad y animalidad. La novela explora el amor y la supervivencia en un entorno hostil.",
-  "portada": "https://covers.openlibrary.org/b/id/12198392-L.jpg"
+  "portada": "https://imagessl3.casadellibro.com/a/l/s7/22/9791399183122.webp"
  },
  {
   "id": "la-campana-de-cristal",
@@ -153,21 +153,21 @@ window.LIBROS_ENCUESTA = [
   "titulo": "Retratos de jazz",
   "autor": "Haruki Murakami",
   "sinopsis": "El autor escribe sobre músicos que marcaron su relación con el jazz. Cada retrato combina trayectoria artística y experiencia de escucha. Los estilos musicales se presentan desde una mirada personal. La colección enlaza recuerdos, gustos y referencias culturales. El libro invita a descubrir la música junto con la literatura.",
-  "portada": "https://b2clibrerianacional.vtexassets.com/arquivos/ids/348744-800-auto?v=638806730105730000&width=800&height=auto&aspect=true"
+  "portada": "https://imagessl9.casadellibro.com/a/l/s7/09/9786287716209.webp"
  },
  {
   "id": "lazar",
   "titulo": "Lázár",
   "autor": "Nelio Biedermann",
   "sinopsis": "Una familia aristocrática húngara vive junto a un bosque inquietante. El origen de Lajos von Lázár permanece envuelto en secreto. Las generaciones atraviesan cambios políticos y guerras. Los vínculos familiares mezclan privilegio, obsesión y decadencia. La saga reflexiona sobre la identidad y la herencia.",
-  "portada": "https://covers.openlibrary.org/b/id/15284946-L.jpg"
+  "portada": "https://imagessl8.casadellibro.com/a/l/s7/18/9791387928018.webp"
  },
  {
   "id": "la-encomienda",
   "titulo": "La Encomienda",
   "autor": "Margarita García Robayo",
   "sinopsis": "Una mujer vive lejos de su familia y de su país. Una encomienda desmesurada altera su rutina solitaria. Los objetos evocan el vínculo ambiguo con su madre. La distancia trae preguntas sobre pertenencia y autonomía. La novela examina lo que cargamos al emigrar.",
-  "portada": "https://www.tornamesa.co/imagenes_grandes/9788433/978843399951.webp"
+  "portada": "https://imagessl1.casadellibro.com/a/l/s7/11/9788433999511.webp"
  },
  {
   "id": "altasangre",
@@ -181,6 +181,6 @@ window.LIBROS_ENCUESTA = [
   "titulo": "Una casa sola",
   "autor": "Selva Almada",
   "sinopsis": "La casa se convierte en punto de encuentro de vidas y recuerdos. Los vínculos familiares se revelan a través de lo doméstico. El entorno condiciona aquello que sus habitantes pueden hacer. La soledad dialoga con la memoria y la fragilidad. El relato propone mirar lo que guardan los espacios.",
-  "portada": "https://edicioneshispanicas.com/wp-content/uploads/2026/04/361332-300-400.webp"
+  "portada": "https://imagessl4.casadellibro.com/a/l/s7/54/9786287811454.webp"
  }
 ];
