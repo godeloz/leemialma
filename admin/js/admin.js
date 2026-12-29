@@ -72,7 +72,7 @@
     // Se guarda lo publicado completo para comparar con la misma forma del documento
     publicado = d.publicado && d.publicado !== 'null' ? JSON.stringify(L.completar(JSON.parse(d.publicado))) : ''; delete d.publicado; Object.assign(E, d);
     estado = h('span', { class: 'estado', role: 'status' }, E.nuevo ? 'Listo para empezar' : 'Guardado'); btPub = bt(h('span', {}, 'Publicar cambios'), 'subir', publicar, 'fuerte');
-    panel = h('div', { class: 'panel', tabindex: -1 }); marco = h('iframe', { title: 'Vista previa del sitio', src: '../index.html?vista=1' });
+    panel = h('div', { class: 'panel', tabindex: -1 }); marco = h('iframe', { title: 'Vista previa del sitio', src: '../index.html?vista=1&v=' + L.VERSION });
     const disp = (v, t, i) => h('button', { type: 'button', 'aria-label': t, title: t, 'aria-pressed': String(E.disp === v), onclick: (e) => { E.disp = v; zona.dataset.disp = v; e.currentTarget.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); medir(); } }, ic(i, 20));
     const lienzo = h('div', { class: 'lienzo' }, marco), zona = h('section', { class: 'vista', 'data-disp': 'pc', 'aria-label': 'Vista previa' }, h('div', { class: 'v-cab' }, h('div', { class: 'disp' }, disp('pc', 'Computador', 'pantalla'), disp('movil', 'Celular', 'movil')), h('span', {}, 'Vista previa'), h('a', { href: '../', target: '_blank', rel: 'noopener' }, 'Abrir el sitio')), lienzo);
     // El computador se dibuja a 1280 px y se encoge para que quepa

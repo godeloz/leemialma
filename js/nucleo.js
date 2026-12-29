@@ -5,6 +5,18 @@
 (function () {
   const LMA = (window.LMA = window.LMA || {});
 
+  /* ---------- Versión ----------
+     GitHub Pages guarda cada archivo unos minutos. Si la página guardada es de
+     otra versión que estos archivos, se pide de nuevo una sola vez.
+     Al publicar cambios de código, subir este valor y el de los dos index.html
+     (data-v y ?v=). */
+  LMA.VERSION = '2026-12-29b';
+  if (document.documentElement.dataset.v !== LMA.VERSION && window.fetch) {
+    let ya = '1'; const k = 'lma:version:' + LMA.VERSION + location.pathname + location.search;
+    try { ya = sessionStorage.getItem(k); sessionStorage.setItem(k, '1'); } catch (e) { /* bloqueado: no se arriesga a recargar sin fin */ }
+    if (!ya) fetch(location.href.split('#')[0], { cache: 'reload' }).then(() => location.reload()).catch(() => {});
+  }
+
   /* ---------- Texto seguro ---------- */
   const MAPA = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   LMA.esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => MAPA[c]);
