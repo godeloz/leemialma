@@ -51,4 +51,4 @@ td small{display:block;color:var(--s);font-size:12.5px}td select{min-height:36px
 input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),select,textarea{font-size:16px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-.datos{margin:0;display:flex;flex-direction:column;gap:14px}.datos dt{color:var(--s);font-size:13px}.datos dd{margin:2px 0 0;overflow-wrap:anywhere}
+.ficha-datos{margin:0;display:flex;flex-direction:column;gap:14px}.ficha-datos dt{color:var(--s);font-size:13px}.ficha-datos dd{margin:2px 0 0;overflow-wrap:anywhere}

@@ -50,6 +50,8 @@ Si te unes a la comunidad: tu nombre, tu correo, los temas que te gusta leer, la
 
 Si creas una cuenta, guardamos tus nombres y apellidos, tu correo, tu celular, tu dirección y tu fecha de nacimiento. También la fecha en que la creaste y la de tu última entrada. Tu contraseña se guarda cifrada y nadie del equipo puede verla.
 
+Si entras con Google, recibimos tu nombre, tu correo y tu foto de perfil. Nunca recibimos tu contraseña de Google.
+
 ## Para qué los usamos
 - Escribirte sobre los clubes, los libros y los encuentros.
 - Confirmar tu correo y dejarte entrar a tu cuenta.
