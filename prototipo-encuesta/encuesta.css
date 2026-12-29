@@ -1,0 +1,80 @@
+/* Prototipo de la encuesta «Quiero / no quiero». Usa las variables de base.css */
+:root{--fg:var(--tinta);--fg2:var(--suave)}
+body{min-height:100dvh;display:flex;flex-direction:column}
+#app{flex:1;display:flex;flex-direction:column;min-height:0}
+.oculto-v{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.aviso-p{display:flex;justify-content:center;gap:0 14px;align-items:center;padding:4px 16px;background:var(--marca);color:var(--sobre-marca);font-size:13px;line-height:1.35}
+.aviso-p button{white-space:nowrap;background:none;border:0;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:32px;padding:0 4px;cursor:pointer;--fg:var(--sobre-marca)}
+.hoja{width:100%;max-width:1000px;margin:0 auto;padding:clamp(28px,5vw,64px) var(--margen) 64px;display:flex;flex-direction:column;gap:clamp(24px,3.4vw,40px)}
+.hoja .cab{display:flex;flex-direction:column;gap:14px}
+
+/* Entrada: una tarjeta por encuesta */
+.encs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px}
+.enc{border-radius:var(--r-panel);padding:28px;display:flex;flex-direction:column;gap:22px;justify-content:space-between}
+.enc-l{background:var(--acento)}.enc-e{background:color-mix(in srgb,var(--c3) 42%,var(--superficie))}
+.enc-t{display:flex;flex-direction:column;gap:8px}
+.enc p{max-width:36ch}
+.abanico{display:flex;justify-content:center;height:170px;align-items:flex-end}
+.abanico img{height:158px;width:auto;border-radius:6px;box-shadow:0 8px 22px color-mix(in srgb,var(--tinta) 28%,transparent)}
+.abanico img:nth-child(1){transform:rotate(-8deg) translate(22px,6px)}.abanico img:nth-child(2){z-index:1}.abanico img:nth-child(3){transform:rotate(8deg) translate(-22px,6px)}
+.abanico .portada{height:158px;width:105px;border-radius:6px}
+.avance{height:6px;border-radius:6px;background:color-mix(in srgb,var(--tinta) 16%,transparent);overflow:hidden}.avance i{display:block;height:100%;background:var(--tinta);border-radius:6px;transition:width .3s var(--suavizado)}
+
+/* Votar: ocupa la pantalla y no obliga a bajar */
+.votar{flex:1;width:100%;max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:12px;padding:6px 16px calc(14px + env(safe-area-inset-bottom));height:calc(100dvh - var(--alto-aviso,40px));min-height:500px;overflow:hidden}
+.v-cab{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px}
+.v-cab .avance{width:100%}.v-n{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.bt-i{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border:0;border-radius:var(--r-chip);background:none;color:inherit;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none}
+.bt-i:hover{background:color-mix(in srgb,var(--tinta) 8%,transparent)}.bt-i:disabled{opacity:.4;cursor:default;background:none}
+.mazo{position:relative;flex:1;min-height:0}
+.carta{position:absolute;inset:0;display:flex;flex-direction:column;border-radius:28px;background:var(--superficie);box-shadow:var(--sombra);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:pan-y;transform-origin:50% 90%}
+.carta.arriba{cursor:grab}.carta.arrastra{cursor:grabbing}
+.carta.detras{transform:scale(.955) translateY(16px);pointer-events:none}
+.carta.vuelve,.carta.sale,.carta.sube{transition:transform .32s var(--suavizado),opacity .32s}
+.c-tapa{flex:1 1 0;min-height:160px;display:flex;align-items:center;justify-content:center;padding:18px;background:var(--tono)}
+.c-tapa img{max-height:100%;max-width:78%;width:auto;border-radius:5px;box-shadow:0 10px 28px rgb(59 31 22/.32);pointer-events:none}
+.c-tapa .portada{height:100%;width:auto;border-radius:5px}
+.c-txt{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;padding:16px 20px 14px}
+.c-txt h2{font:500 25px/1.12 var(--f-tit);font-variation-settings:var(--soft);text-wrap:balance}
+.c-aut{font-weight:700;font-size:15px;margin:4px 0 8px}
+.c-sin{font-size:15px;line-height:1.5;min-height:0;overflow:hidden;flex:0 1 auto}
+.corta .c-sin{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),transparent);mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}
+.c-mas{display:none;align-self:flex-start;border:0;background:none;padding:0;min-height:44px;font-weight:700;font-size:15px;text-decoration:underline;text-underline-offset:4px;cursor:pointer;flex:none}
+.corta .c-mas,.abierta .c-mas{display:block}
+.abierta .c-tapa{display:none}.abierta .c-txt{flex:1 1 auto}.abierta .c-sin{overflow-y:auto;overscroll-behavior:contain;-webkit-mask:none;mask:none;font-size:17px}
+/* El sello crece con el gesto y dice qué va a pasar al soltar */
+.sello{position:absolute;top:26px;z-index:3;padding:10px 18px;border-radius:12px;font:600 25px/1 var(--f-tit);font-variation-settings:var(--soft);opacity:0;pointer-events:none}
+.sello.si{left:18px;background:var(--c3);color:var(--tinta);transform:rotate(-9deg)}
+.sello.no{right:18px;background:var(--tinta);color:var(--fondo);transform:rotate(9deg)}
+.botones{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vt{display:flex;align-items:center;justify-content:center;gap:8px;min-height:58px;border-radius:var(--r-boton);border:2px solid var(--tinta);font-weight:700;font-size:16px;cursor:pointer;padding:0 12px;transition:transform .12s}
+.vt:active{transform:scale(.97)}.vt.no{background:transparent}.vt.si{background:var(--c3)}
+.v-pie{display:flex;justify-content:space-between}
+@media (min-width:760px) and (min-height:560px){
+ .votar{padding-top:24px;padding-bottom:28px;max-height:760px}
+ .carta{flex-direction:row}.c-tapa{flex:0 0 44%;padding:36px}.c-tapa img{max-width:100%}.c-txt{flex:1;justify-content:center;padding:36px 40px}
+ .c-txt h2{font-size:36px}.c-aut{margin:10px 0 16px;font-size:16px}.c-sin{font-size:17px;line-height:1.6}
+ .abierta .c-tapa{display:flex}.abierta .c-txt{flex:1}
+}
+@media (max-height:640px) and (max-width:759px){.c-tapa{min-height:120px}.c-txt{padding:12px 18px 8px}.c-txt h2{font-size:21px}.c-tapa{padding:12px}.vt{min-height:50px}.sello{top:18px;font-size:21px}}
+
+/* Lista: responder o cambiar sin pasar cartas */
+.filas{display:flex;flex-direction:column}
+.fila-l{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:6px 18px;align-items:center;padding:16px 0;border-bottom:1px solid var(--linea)}
+.mini-p{display:flex;align-items:center;justify-content:center;height:92px}.mini-p img{max-height:100%;max-width:62px;border-radius:4px;box-shadow:var(--sombra)}.mini-p .portada{width:60px;border-radius:4px}
+.fila-l details{font-size:15px}.fila-l summary{cursor:pointer;min-height:32px;display:inline-flex;align-items:center;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+.par{display:flex;border:2px solid var(--tinta);border-radius:60px;overflow:hidden}
+.par label{position:relative;cursor:pointer}.par input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;margin:0}
+.par span{display:flex;align-items:center;min-height:44px;padding:0 16px;font-weight:700;font-size:14px;white-space:nowrap}
+.par input:checked+span{background:var(--c3)}.par .n input:checked+span{background:var(--tinta);color:var(--fondo)}.par input:focus-visible+span{outline:3px solid var(--tinta);outline-offset:-6px}
+@media (max-width:620px){.fila-l{grid-template-columns:62px minmax(0,1fr)}.par{grid-column:2;justify-self:start}}
+
+/* Final y resultados */
+.caja{background:var(--acento);border-radius:var(--r-panel);padding:clamp(26px,4vw,48px);display:flex;flex-direction:column;gap:18px;align-items:flex-start}
+.tuyos{display:flex;gap:14px;overflow-x:auto;padding:8px 4px 18px;scrollbar-width:thin}.tuyos .mini-p{flex:none;height:150px}.tuyos .mini-p img{max-width:none}.tuyos .portada{width:100px}
+.ran{display:flex;flex-direction:column;counter-reset:r;margin:0;padding:0;list-style:none}
+.ran li{display:grid;grid-template-columns:34px 62px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--linea)}
+.ran .num{font:500 26px/1 var(--f-tit);text-align:right}
+.ran .corte{display:block;background:var(--tinta);color:var(--fondo);border:0;border-radius:var(--r-chip);padding:10px 16px;font-weight:700;font-size:15px;margin:6px 0}
+.ran li.bajo .num{color:var(--suave)}.ran li.bajo .mini-p{height:66px}.ran .mio{display:flex;align-items:center;gap:6px;font-size:14px}
+@media (max-width:480px){.ran li{grid-template-columns:28px 56px minmax(0,1fr);gap:12px}.ran .mio{grid-column:3}}
