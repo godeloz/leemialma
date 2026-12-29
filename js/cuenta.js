@@ -29,6 +29,8 @@
     tramite.poner(Object.assign({}, t, { enviado: Date.now() }));
   };
   const clave = () => { try { return 'sb-' + new URL(C.url).hostname.split('.')[0] + '-auth-token'; } catch (e) { return ''; } };
+  const haySesion = () => { try { return !!localStorage.getItem(clave()); } catch (e) { return false; } };
+  let abriendo = haySesion();
   const cliente = () => {
     if (sb) return Promise.resolve(sb);
     if (!C.url || !C.clave) return Promise.reject(new Error('El inicio de sesión no está disponible.'));
@@ -83,7 +85,13 @@
   };
   L.cuenta = {
     yo: () => yo,
-    async revisar() { let hay = false; try { hay = !!localStorage.getItem(clave()); } catch (e) { /* bloqueado */ } if (!hay) return false; try { await cliente(); await leer(); } catch (e) { yo = null; } return !!yo; },
+    abriendo: () => abriendo,
+    async revisar() { if (!haySesion()) { abriendo = false; return false; } try { await cliente(); await leer(); } catch (e) { yo = null; } abriendo = false; return !!yo; },
+    // Llama a la base con la sesión de la persona, si la tiene
+    async rpc(nombre, cuerpo) {
+      if (!sb || !yo) return L.datos.rpc(nombre, cuerpo, 15000);
+      const r = await sb.rpc(nombre, cuerpo); if (r.error) { const e = new Error(r.error.message); e.codigo = r.error.code; throw e; } return r.data;
+    },
     async entrar(email, password) {
       await cliente();
       const r = await sb.auth.signInWithPassword({ email, password });

@@ -125,7 +125,7 @@
   LMA.ALINEACIONES = [['izquierda', 'Izquierda'], ['centro', 'Centro']];
 
   /* ---------- Destinos ----------
-     «pagina:slug», «bloque:tipo» o una dirección completa. */
+     «pagina:slug», «bloque:tipo», «encuesta:id» o una dirección completa. */
   LMA.href = (destino, ctx) => {
     destino = String(destino || '');
     if (destino.startsWith('pagina:')) { const s = destino.slice(7); return s === 'inicio' ? '#/' : '#/' + encodeURIComponent(s); }
@@ -136,6 +136,7 @@
       if (!p) return '';
       return '#/' + (p.slug === 'inicio' ? 'inicio' : encodeURIComponent(p.slug)) + '/' + tipo;
     }
+    if (destino.startsWith('encuesta:')) return '#/encuesta/' + encodeURIComponent(destino.slice(9));
     if (destino === 'whatsapp') return LMA.whatsapp(ctx.doc);
     return LMA.urlSegura(destino);
   };
@@ -176,14 +177,15 @@
   };
   LMA.formasPortada = Object.keys(FORMAS); LMA.tonosPortada = TONOS;
   LMA.portada = (l, o = {}) => {
-    const url = LMA.imagenSegura(l.portada);
+    // La que suba el equipo manda sobre la encontrada en internet
+    const url = LMA.imagenSegura(l.portada) || LMA.imagenSegura(l.portada_web);
     const alt = `${l.titulo}${l.autor ? ', de ' + l.autor : ''}`;
     let dentro;
     if (url) dentro = `<img src="${LMA.esc(url)}" alt="${o.boton ? '' : LMA.esc(alt)}" loading="${o.pronto ? 'eager' : 'lazy'}">`;
     else {
       let n = 0; for (const ch of String(l.id)) n = (n * 31 + ch.charCodeAt(0)) >>> 0;
       const a = l.arte || {}; const t = TONOS[(a.tono == null ? n : a.tono) % TONOS.length];
-      const f = FORMAS[a.forma] || FORMAS[LMA.formasPortada[(n >> 4) % LMA.formasPortada.length]];
+      const f = FORMAS[a.forma] || FORMAS[LMA.formasPortada[(n >>> 4) % LMA.formasPortada.length]];
       dentro = `<span class="arte" style="background:${t[0]};color:${t[1]}"><svg viewBox="0 0 100 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${f(t[2])}</svg><span class="arte-t">${LMA.esc(l.titulo)}</span><span class="arte-a">${LMA.esc(l.autor || '')}</span></span>`;
     }
     const cl = `portada ${o.clase || ''}`;

@@ -51,7 +51,7 @@
     return h('div', { class: 'campo' }, h('span', { class: 'rotulo' }, nombre), caja, entrada, o.ayuda && h('p', { class: 'ayuda' }, o.ayuda));
   };
 
-  const destinos = (doc) => [['', 'Sin enlace'], ...doc.paginas.map((p) => ['pagina:' + p.slug, 'Página: ' + p.titulo]), ...[...new Set(doc.paginas.flatMap((p) => p.bloques.map((b) => b.tipo)))].map((t) => ['bloque:' + t, 'Bloque: ' + L.bloques[t].nombre]), ['whatsapp', 'WhatsApp (el de Marca)'], ['otro', 'Otra dirección…']];
+  const destinos = (doc) => [['', 'Sin enlace'], ...doc.paginas.map((p) => ['pagina:' + p.slug, 'Página: ' + p.titulo]), ...[...new Set(doc.paginas.flatMap((p) => p.bloques.map((b) => b.tipo)))].map((t) => ['bloque:' + t, 'Bloque: ' + L.bloques[t].nombre]), ...(U.encuestas || []).map((x) => ['encuesta:' + x.id, 'Encuesta: ' + x.titulo]), ['whatsapp', 'WhatsApp (el de Marca)'], ['otro', 'Otra dirección…']];
   U.destino = (nombre, valor, fn, doc) => {
     const op = destinos(doc), fuera = valor && !op.some(([v]) => v === valor) || valor === 'otro';
     const caja = h('div', {}), url = h('input', { type: 'url', placeholder: 'https://…', 'aria-label': 'Dirección', value: fuera && valor !== 'otro' ? valor : '', hidden: !fuera, oninput: () => fn(url.value.trim()) });
@@ -86,6 +86,7 @@
       case 'destino': return U.destino(c.nombre, v, fn, E.doc);
       case 'icono': return U.icono(c.nombre, v, fn);
       case 'club': return U.lista(c.nombre, v, [...(c.obligatorio ? [] : [['', 'De todos']]), ...E.clubes.map((x) => [x.id, x.nombre])], fn);
+      case 'encuesta': return U.lista(c.nombre, v, [['', 'Todas las que estén visibles'], ...E.encuestas.map((x) => [x.id, x.titulo])], fn);
       case 'lista': if (!Array.isArray(v)) obj[c.id] = []; return U.repetir(c, obj[c.id], cambio, (x, avisar) => c.campos.map((s) => U.campo(s, x, avisar, E)));
       default: return U.texto(c.nombre, v, fn, c);
     }

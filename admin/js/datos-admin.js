@@ -19,12 +19,12 @@
     salir: () => sb.auth.signOut(),
     esAdmin: async () => bien(await sb.rpc('es_admin')),
     async cargar() {
-      const [b, c, l, x, p] = await Promise.all([
+      const [b, c, l, x, p, n] = await Promise.all([
         sb.from('sitio_borrador').select('doc,version').eq('id', 1).single(), sb.from('clubes').select('*').order('orden'),
-        sb.from('libros').select('*').order('creado', { ascending: false }).order('id'), sb.from('lecturas').select('*').order('orden'), sb.from('sitio_publicado').select('doc').eq('id', 1).single()
+        sb.from('libros').select('*').order('creado', { ascending: false }).order('id'), sb.from('lecturas').select('*').order('orden'), sb.from('sitio_publicado').select('doc').eq('id', 1).single(), sb.from('encuestas').select('*').order('creado', { ascending: false })
       ]);
       const bor = bien(b);
-      return { doc: L.completar(bor.doc), version: bor.version, nuevo: !bor.doc, publicado: JSON.stringify(bien(p).doc), clubes: bien(c), libros: bien(l), lecturas: bien(x) };
+      return { doc: L.completar(bor.doc), version: bor.version, nuevo: !bor.doc, publicado: JSON.stringify(bien(p).doc), clubes: bien(c), libros: bien(l), lecturas: bien(x), encuestas: n.error ? [] : n.data, sinEncuestas: !!n.error };
     },
     guardar: async (doc, version) => bien(await sb.rpc('guardar_borrador', { p_doc: doc, p_version: version })),
     publicar: async (version) => bien(await sb.rpc('publicar_sitio', { p_version: version })),
@@ -48,6 +48,20 @@
       const j = r.error.context && r.error.context.json ? await r.error.context.json().catch(() => null) : null;
       throw new Error((j && j.error) || 'No encontramos la función «cuentas» en Supabase. Los pasos están en GUIA-CUENTAS.md.');
     },
+    tablero: async (id) => bien(await sb.rpc('encuesta_tablero', { p_encuesta: id })),
+    // Busca portadas en Open Library, una base libre. Devuelve hasta 8.
+    async buscarPortadas(titulo, autor) {
+      const q = new URLSearchParams({ title: titulo.split(':')[0].trim(), fields: 'title,author_name,cover_i', limit: '12' }), ap = String(autor || '').trim().split(/\s+/).pop(); if (ap) q.set('author', ap);
+      let r; try { r = await fetch('https://openlibrary.org/search.json?' + q); if (!r.ok) throw 0; r = await r.json(); } catch (e) { throw new Error('Open Library no respondió. Inténtalo de nuevo en un momento.'); }
+      return [...new Set((r.docs || []).map((d) => d.cover_i).filter((x) => x > 0))].slice(0, 8).map((x) => `https://covers.openlibrary.org/b/id/${x}-L.jpg`);
+    },
+    // Copia una portada de internet a nuestro almacenamiento, si ese sitio lo permite
+    async copiarPortada(url) {
+      const im = await new Promise((si, no) => { const i = new Image(), t = setTimeout(() => no(new Error('tarda')), 20000); i.crossOrigin = 'anonymous'; i.referrerPolicy = 'no-referrer'; i.onload = () => { clearTimeout(t); si(i); }; i.onerror = () => { clearTimeout(t); no(new Error('no se deja')); }; i.src = url + (url.includes('?') ? '&' : '?') + 'copia=1'; });
+      const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; cv.getContext('2d').drawImage(im, 0, 0);
+      const b = await new Promise((si) => cv.toBlob(si, 'image/png')); return L.adm.subir(new File([b], 'portada.png', { type: 'image/png' }), 'portadas', 1100);
+    },
+    esNuestra: (url) => String(url || '').startsWith(C.url),
     contacto: async (id, cambios) => bien(await sb.from('contactos').update(cambios).eq('id', id)),
 
     /* Imágenes: SVG tal cual; las demás se reducen y pasan a WebP para que el sitio cargue rápido. */

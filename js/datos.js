@@ -12,7 +12,7 @@
       return j;
     } finally { clearTimeout(t); }
   };
-  const inicial = () => ({ doc: L.docInicial(), clubes: L.CLUBES, libros: L.LIBROS, lecturas: L.LECTURAS });
+  const inicial = () => ({ doc: L.docInicial(), clubes: L.CLUBES, libros: L.LIBROS, lecturas: L.LECTURAS, encuestas: [] });
   // Completa lo que falte, por si lo publicado es de una versión anterior del sitio
   L.completar = (doc) => {
     const base = L.docInicial();
@@ -37,13 +37,21 @@
         if (b.tipo === 'unete' && c.boton === 'Me apunto') c.boton = 'Recibir noticias';
       }));
     }
+    // Versión 3: las encuestas llegan al inicio, y la política cuenta qué datos piden
+    if (!(d.version >= 3)) {
+      d.version = 3;
+      const ini = d.paginas.find((p) => p.slug === 'inicio');
+      if (ini && !(ini.bloques || []).some((b) => b.tipo === 'encuestas')) { const i = ini.bloques.findIndex((b) => b.tipo === 'portada'); ini.bloques.splice(i + 1, 0, Object.assign(L.nuevoBloque('encuestas'), { id: 'inicio-encuestas' })); }
+      const pol = d.paginas.find((p) => p.slug === 'politica-de-datos'), t = pol && (pol.bloques || []).find((b) => b.tipo === 'texto' && /## Para qué los usamos/.test((b.contenido || {}).texto) && !/cédula/i.test(b.contenido.texto));
+      if (t) t.contenido.texto = t.contenido.texto.replace('## Para qué los usamos', L.POLITICA_ENCUESTAS + '\n\n## Para qué los usamos');
+    }
     d.paginas.forEach((p) => { p.bloques = (p.bloques || []).filter((b) => L.bloques[b.tipo]).map(sano); });
     sano(d.pie);
     return d;
   };
   const armar = (j) => {
     const i = inicial(), hay = j && Array.isArray(j.clubes) && j.clubes.length;
-    return { doc: L.completar(j && j.doc), clubes: hay ? j.clubes.filter((c) => c.visible) : i.clubes, libros: hay ? j.libros : i.libros, lecturas: hay ? j.lecturas : i.lecturas };
+    return { doc: L.completar(j && j.doc), clubes: hay ? j.clubes.filter((c) => c.visible) : i.clubes, libros: hay ? j.libros : i.libros, lecturas: hay ? j.lecturas : i.lecturas, encuestas: (j && j.encuestas) || [] };
   };
   const memoria = { leer() { try { return JSON.parse(localStorage.getItem(GUARDADO)); } catch (e) { return null; } }, poner(t) { try { localStorage.setItem(GUARDADO, t); } catch (e) { /* sin espacio o bloqueado */ } } };
 

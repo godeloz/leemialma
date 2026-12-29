@@ -1,7 +1,7 @@
 /* Arranque, guardado automático, publicación y vista previa. */
 (function () {
   const L = window.LMA, U = L.ui, { h, ic, bt } = U, app = document.getElementById('app');
-  const E = { sec: 'paginas', pagina: 'inicio', bloque: null, pest: 'contenido', libro: null, disp: 'pc', ver: false };
+  const E = { sec: 'paginas', pagina: 'inicio', bloque: null, pest: 'contenido', libro: null, encuesta: null, pestE: 'general', disp: 'pc', ver: false };
   let marco, panel, estado, btPub, tGuardar, guardando = null, sucio = false, publicado = '', tTabla = {}, listo = false;
 
   const entrar = (msj) => {
@@ -29,16 +29,17 @@
     cambio() { sucio = true; poner('Sin guardar'); clearTimeout(tGuardar); tGuardar = setTimeout(guardar, 900); refrescar(); A.vista(); },
     vista(mover) {
       if (!listo || !marco) return;
-      marco.contentWindow.postMessage({ tipo: 'lma-vista', slug: E.pagina, bloque: E.sec === 'paginas' ? E.bloque : null, mover: !!mover, datos: { doc: L.copiar(E.doc), clubes: L.copiar(E.clubes.filter((c) => c.visible)), libros: L.copiar(E.libros), lecturas: L.copiar(E.lecturas) } }, location.origin);
+      const enc = E.sec === 'encuestas' && E.encuestas.find((x) => x.id === E.encuesta);
+      marco.contentWindow.postMessage({ tipo: 'lma-vista', slug: enc ? `encuesta/${enc.id}/${E.pestE === 'datos' ? 'datos' : 'votar'}` : E.pagina, bloque: E.sec === 'paginas' ? E.bloque : null, mover: !!mover, datos: { doc: L.copiar(E.doc), clubes: L.copiar(E.clubes.filter((c) => c.visible)), libros: L.copiar(E.libros), lecturas: L.copiar(E.lecturas), encuestas: L.copiar(E.encuestas.filter((x) => x.visible || x === enc)).map((x) => Object.assign(x, { opciones: x.opciones.map((o) => { const l = o.libro && E.libros.find((y) => y.id === o.libro); return l ? Object.assign({}, o, { titulo: l.titulo, autor: l.autor, sinopsis: l.sinopsis, portada: l.portada, portada_web: l.portada_web, arte: l.arte }) : o; }).filter((o) => !o.libro || o.titulo) })) } }, location.origin);
     },
     pintar() {
-      const s = L.secciones[E.sec], y = panel.dataset.donde === E.sec + E.bloque + E.libro ? panel.scrollTop : 0;
-      panel.replaceChildren(...s.dibujar(E, A).flat(9).filter(Boolean)); panel.dataset.donde = E.sec + E.bloque + E.libro; panel.scrollTop = y;
+      const s = L.secciones[E.sec], donde = E.sec + E.bloque + E.libro + E.encuesta + E.pestE, y = panel.dataset.donde === donde ? panel.scrollTop : 0; U.encuestas = E.encuestas;
+      panel.replaceChildren(...s.dibujar(E, A).flat(9).filter(Boolean)); panel.dataset.donde = donde; panel.scrollTop = y;
       app.firstChild.classList.toggle('solo', !!s.ancho);
       document.querySelectorAll('.lado [data-sec]').forEach((b) => (b.dataset.sec === E.sec ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
     },
     ir(sec) { E.sec = sec; if (sec !== 'paginas') E.bloque = null; A.pintar(); A.vista(); },
-    // Clubes, libros y lecturas se guardan directo en su tabla
+    // Clubes, libros, lecturas y encuestas se guardan directo en su tabla
     tabla(t, fila) {
       const k = t + (fila.id || fila.libro + fila.club), c = L.copiar(fila); clearTimeout((tTabla[k] || {}).t); poner('Guardando…');
       const hacer = async () => { delete tTabla[k]; try { await L.adm.poner(t, c); poner('Guardado'); } catch (e) { poner('Sin guardar', true); U.aviso(e.message, true); } };

@@ -6,8 +6,8 @@
   const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* bloqueado */ } }, leer = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 
   const ruta = () => {
-    const [slug, ancla] = decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/');
-    return { slug: slug || 'inicio', ancla: ancla || '' };
+    const [slug, ancla, sub] = decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/');
+    return { slug: slug || 'inicio', ancla: ancla || '', sub: sub || '' };
   };
 
   const htmlBloque = (b) => {
@@ -46,27 +46,32 @@
 
   function pintar(ir) {
     const r = ruta(), doc = D.doc, pagina = doc.paginas.find((p) => p.slug === r.slug);
-    const base = { doc, clubes: D.clubes, libros: D.libros, lecturas: D.lecturas, vista, ancla: r.ancla };
+    const base = { doc, clubes: D.clubes, libros: D.libros, lecturas: D.lecturas, encuestas: D.encuestas || [], vista, ancla: r.ancla };
     ctx = Object.assign(base, { pagina: pagina || { slug: '', bloques: [] } });
-    const raiz = document.documentElement;
-    raiz.style.cssText = L.varsPaleta(L.paleta(doc, doc.apariencia.paleta));
+    const raiz = document.documentElement, enc = r.slug === 'encuesta' ? L.encuesta.buscar(ctx.encuestas, r.ancla) : null;
+    raiz.style.cssText = L.varsPaleta(L.paleta(doc, doc.apariencia.paleta)) + (enc ? ';' + L.encuestas.vars(enc) : '');
     raiz.dataset.titulares = doc.apariencia.titulares; raiz.dataset.esquinas = doc.apariencia.esquinas;
-    $('meta[name=theme-color]').content = L.paleta(doc, doc.apariencia.paleta).colores.fondo;
-    const b = document.body; b.dataset.menu = doc.menu.tipo; b.dataset.barra = doc.menu.comportamiento;
+    $('meta[name=theme-color]').content = enc ? L.encuestas.colores(enc).fondo : L.paleta(doc, doc.apariencia.paleta).colores.fondo;
+    const b = document.body; b.dataset.menu = doc.menu.tipo; b.dataset.barra = doc.menu.comportamiento; b.classList.toggle('en-encuesta', !!enc); if (!enc) L.encuesta.cerrar();
     const cab = $('#menu'); cab.innerHTML = htmlMenu(); pintarPestanas();
     const main = $('#contenido');
     const cuenta = r.slug === 'ingresar';
-    main.innerHTML = cuenta ? L.cuenta.dibujar(ctx, r.ancla) : pagina ? pagina.bloques.map(htmlBloque).join('') : `<section class="bloque fondo-fondo esp-amplio ali-centro"><div class="dentro"><h1 class="t-seccion">Esta página no existe.</h1><p class="entrada">Puede que haya cambiado de lugar.</p><div class="acciones"><a class="boton" href="#/">Volver al inicio</a></div></div></section>`;
+    main.innerHTML = enc ? '' : cuenta ? L.cuenta.dibujar(ctx, r.ancla) : pagina ? pagina.bloques.map(htmlBloque).join('') : `<section class="bloque fondo-fondo esp-amplio ali-centro"><div class="dentro"><h1 class="t-seccion">Esta página no existe.</h1><p class="entrada">Puede que haya cambiado de lugar.</p><div class="acciones"><a class="boton" href="#/">Volver al inicio</a></div></div></section>`;
     $('#pie').innerHTML = htmlBloque(doc.pie);
-    if (cuenta) L.cuenta.activar(main, (foco) => { pintar(false); if (foco) main.focus(); });
+    if (cuenta) L.cuenta.activar(main, (foco) => {
+      // Quien venía de una encuesta vuelve a ella con su cuenta lista
+      const yo = L.cuenta.yo(), a = yo && !yo.nueva && !yo.pendiente && !yo.autorizar ? L.encuesta.volver() : ''; if (a) { location.hash = a; return; }
+      pintar(false); if (foco) main.focus();
+    });
     // El primer bloque da el título de la página si no lo trae
     if (!$('h1', main)) { const h = $('h2', main); if (h) { const h1 = document.createElement('h1'); h1.className = h.className; h1.innerHTML = h.innerHTML; h.replaceWith(h1); } }
     [...(pagina ? pagina.bloques : []), doc.pie].forEach((x) => { const def = L.bloques[x.tipo], el = $(`[data-id="${CSS.escape(x.id)}"]`); if (el && def.activar) def.activar(el, x, ctx); });
-    document.title = cuenta ? `Ingresar · ${doc.marca.nombre}` : !pagina || pagina.slug === 'inicio' ? `${doc.marca.nombre} · Clubes de lectura en Medellín` : `${pagina.titulo} · ${doc.marca.nombre}`;
+    document.title = enc ? `${enc.titulo} · ${doc.marca.nombre}` : cuenta ? `Ingresar · ${doc.marca.nombre}` : !pagina || pagina.slug === 'inicio' ? `${doc.marca.nombre} · Clubes de lectura en Medellín` : `${pagina.titulo} · ${doc.marca.nombre}`;
     const ico = L.imagenSegura(doc.marca.logos.icono && doc.marca.logos.icono.url); if (ico) $$('link[rel~=icon],link[rel=apple-touch-icon]').forEach((l) => { l.href = ico; });
     activarMenu();
     raiz.classList.add('listo');
-    if (ir) mover(cuenta ? '' : r.ancla);
+    if (enc) L.encuesta.abrir(main, ctx, enc, r.sub);
+    if (ir) mover(cuenta || enc ? '' : r.ancla);
   }
   const mover = (ancla) => {
     const el = ancla && $(`#contenido [data-tipo="${CSS.escape(ancla)}"]`);
@@ -115,7 +120,7 @@
     window.addEventListener('message', (e) => {
       if (e.origin !== location.origin || e.source !== parent || !e.data) return;
       if (e.data.tipo === 'lma-vista') {
-        const y = scrollY, otra = e.data.slug !== ruta().slug; D = e.data.datos;
+        const y = scrollY, otra = e.data.slug !== [ruta().slug, ruta().ancla, ruta().sub].filter(Boolean).join('/'); D = e.data.datos;
         if (otra) history.replaceState(null, '', '#/' + e.data.slug);
         pintar(false); if (!otra) window.scrollTo(0, y); else window.scrollTo(0, 0);
         marcar(e.data.bloque, e.data.mover);
@@ -128,10 +133,12 @@
     L.datos.cargar((d) => {
       // Si alguien está llenando el formulario, el cambio espera a la próxima visita
       if (!primera && ruta().slug === 'ingresar' && (L.cuenta.yo() || $$('.in-caja input').some((i) => (i.type === 'checkbox' ? i.checked : i.value)))) { D = d; return; }
+      // Quien está votando sigue en lo suyo, salvo que el equipo haya cambiado la encuesta
+      if (!primera && ruta().slug === 'encuesta' && L.encuesta.buscar(d.encuestas, ruta().ancla) && (JSON.stringify(L.encuesta.buscar(D.encuestas, ruta().ancla)) === JSON.stringify(L.encuesta.buscar(d.encuestas, ruta().ancla)) || $$('.eq-f input').some((i) => (/checkbox|radio/.test(i.type) ? i.checked : i.value)))) { D = d; return; }
       if (!primera && $('.un-f form') && $$('.un-f input').some((i) => (i.type === 'checkbox' ? i.checked : i.value))) return;
-      D = d; pintar(primera && !!ruta().ancla); primera = false;
+      D = d; pintar(primera && !!ruta().ancla); if (!vista) L.encuesta.pendientes(d.encuestas); primera = false;
     });
     // Si ya había entrado, el menú muestra su nombre
-    L.cuenta.revisar().then((si) => { if (si && D) { if (ruta().slug === 'ingresar' || $('#contenido .b-haz-parte')) pintar(false); else { $('#menu').innerHTML = htmlMenu(); pintarPestanas(); activarMenu(); } } });
+    L.cuenta.revisar().then((si) => { if (D && ruta().slug === 'encuesta') L.encuesta.conSesion(); if (si && D) { if (ruta().slug === 'ingresar' || $('#contenido .b-haz-parte')) pintar(false); else { $('#menu').innerHTML = htmlMenu(); pintarPestanas(); activarMenu(); } } });
   }
 })();

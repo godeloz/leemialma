@@ -52,3 +52,12 @@ input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),se
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .ficha-datos{margin:0;display:flex;flex-direction:column;gap:14px}.ficha-datos dt{color:var(--s);font-size:13px}.ficha-datos dd{margin:2px 0 0;overflow-wrap:anywhere}
+
+/* Encuestas */
+.pest-e{overflow-x:auto}.pest-e button{padding:10px 11px;white-space:nowrap}.fila.dos>*{flex:1}.dir{font-size:13px;overflow-wrap:anywhere;background:var(--b);border:1px solid var(--l);border-radius:8px;padding:8px 10px;flex:1;min-width:0}
+.libs li.fila{align-items:center;border-bottom:1px solid var(--l);gap:0}.libs li.fila>button:first-child{flex:1;min-width:0;border:0}.libs li.fila>.ib{width:34px;flex:none;justify-content:center;padding:0;border:0}
+.tapas{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:14px;margin:18px 0}.tapas button{border:2px solid transparent;border-radius:10px;padding:4px;background:var(--f);cursor:pointer}.tapas button:hover{border-color:var(--ac)}.tapas img{width:100%;aspect-ratio:2/3;object-fit:contain;display:block}.tapas p{grid-column:1/-1}
+.imp{max-height:52dvh;overflow-y:auto;margin:14px 0}.imp li{border-bottom:1px solid var(--l);padding:6px 0}
+.tipos{gap:10px}.tipos label{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1.5px solid var(--l);border-radius:var(--r);cursor:pointer}.tipos label:has(:checked){border-color:var(--ac);background:var(--f)}.tipos input{margin-top:4px;accent-color:var(--ac)}.tipos small{display:block;color:var(--s)}
+.cifras-e{display:flex;gap:28px}.cifras-e b{display:block;font:500 40px/1.05 'Fraunces',serif}.barra.corta-b{grid-template-columns:110px minmax(0,1fr) 34px}
+.res{display:flex;flex-direction:column}.res li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:11px 0;border-bottom:1px solid var(--l)}.res li.corte{border-top:3px solid var(--ac)}.res-n{font:500 20px/1.2 'Fraunces',serif;text-align:right}.res-b{display:flex;gap:2px;margin:6px 0 4px;height:10px}.res-b i{background:#3F6B3A;border-radius:4px}.res-b .no{background:#C9B8AE}.res small{color:var(--s)}
