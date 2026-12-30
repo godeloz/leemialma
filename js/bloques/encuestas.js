@@ -2,14 +2,14 @@
    administrador (tipos, colores y fechas). La votación está en encuesta.js. */
 (function () {
   const L = window.LMA;
-  const CAMPOS = [['fondo', 'Fondo'], ['superficie', 'Tarjetas y botones suaves'], ['linea', 'Líneas'], ['tinta', 'Texto'], ['suave', 'Texto secundario'], ['e-si', 'Botón «Quiero leerlo»'], ['e-si-t', 'Texto de «Quiero leerlo»'], ['e-no', 'Botón «No quiero»'], ['e-no-t', 'Texto de «No quiero»'], ['e-barra', 'Barra de avance']];
+  const CAMPOS = [['fondo', 'Fondo'], ['superficie', 'Tarjetas y botones suaves'], ['linea', 'Líneas'], ['tinta', 'Texto'], ['suave', 'Texto secundario'], ['e-si', 'Botón «Quiero leerlo»'], ['e-si-t', 'Texto de «Quiero leerlo»'], ['e-no', 'Botón «No quiero»'], ['e-no-t', 'Texto de «No quiero»'], ['e-barra', 'Barra de avance'], ['e-cor', 'Corazón de los resultados']];
   const juego = (nombre, v) => ({ nombre, colores: Object.fromEntries(CAMPOS.map(([k], i) => [k, v[i]])) });
   const JUEGOS = [
-    juego('Blanco', ['#FFFFFF', '#F5F5F7', '#E3E3E8', '#1D1D1F', '#66666C', '#C93A24', '#FFFFFF', '#EDEDF0', '#1D1D1F', '#C93A24']),
-    juego('Crema', ['#FBF3EC', '#FFFAF6', '#E9CFC4', '#3B1F16', '#6B4A40', '#3B1F16', '#FFF5EF', '#F6C1CC', '#3B1F16', '#3B1F16']),
-    juego('Noche', ['#121214', '#232327', '#38383E', '#F5F5F7', '#ACACB4', '#F6C1CC', '#3B1F16', '#2E2E34', '#F5F5F7', '#F6C1CC'])
+    juego('Blanco', ['#FFFFFF', '#F5F5F7', '#E3E3E8', '#1D1D1F', '#66666C', '#C93A24', '#FFFFFF', '#EDEDF0', '#1D1D1F', '#C93A24', '#C93A24']),
+    juego('Crema', ['#FBF3EC', '#FFFAF6', '#E9CFC4', '#3B1F16', '#6B4A40', '#3B1F16', '#FFF5EF', '#F6C1CC', '#3B1F16', '#3B1F16', '#C93A24']),
+    juego('Noche', ['#121214', '#232327', '#38383E', '#F5F5F7', '#ACACB4', '#F6C1CC', '#3B1F16', '#2E2E34', '#F5F5F7', '#F6C1CC', '#F6C1CC'])
   ];
-  const colores = (e) => { const c = Object.assign({}, JUEGOS[0].colores); CAMPOS.forEach(([k]) => { const v = (e.colores || {})[k]; if (L.esColor(v)) c[k] = v; }); return c; };
+  const colores = (e) => { const c = Object.assign({}, JUEGOS[0].colores); CAMPOS.forEach(([k]) => { const v = (e.colores || {})[k]; if (L.esColor(v)) c[k] = v; }); if (!L.esColor((e.colores || {})['e-cor'])) c['e-cor'] = c['e-si']; return c; }; // sin corazón elegido, el del botón «Quiero leerlo»
   const zona = { timeZone: 'America/Bogota' };
   const N = (L.encuestas = {
     TIPOS: { quiero: ['Quiero / no quiero', 'Se responde libro por libro, deslizando cartas. Ganan los que más gente quiere leer.'], una: ['Una sola opción', 'Un sondeo corto: cada persona elige una respuesta.'], varias: ['Varias opciones', 'Un sondeo en el que se puede marcar más de una respuesta.'] },

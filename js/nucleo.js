@@ -10,7 +10,7 @@
      otra versión que estos archivos, se pide de nuevo una sola vez.
      Al publicar cambios de código, subir este valor y el de los dos index.html
      (data-v y ?v=). */
-  LMA.VERSION = '2026-12-29b';
+  LMA.VERSION = '2026-12-30a';
   if (document.documentElement.dataset.v !== LMA.VERSION && window.fetch) {
     let ya = '1'; const k = 'lma:version:' + LMA.VERSION + location.pathname + location.search;
     try { ya = sessionStorage.getItem(k); sessionStorage.setItem(k, '1'); } catch (e) { /* bloqueado: no se arriesga a recargar sin fin */ }

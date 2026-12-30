@@ -207,7 +207,10 @@
   const resultados = async () => {
     const q = e.tipo === 'quiero', caja = (t, p, a = '') => { main.innerHTML = `<div class="eq-hoja"><header class="eq-cab"><h1 class="t-portada">${t}</h1><p class="entrada">${p}</p></header><div class="acciones">${a}</div></div>`; };
     if (!demo && !conCuenta()) { if (L.cuenta.abriendo()) { caja('Un momento…', ''); return; } cambiar('listo'); return; }
-    if (demo) { caja('Así va la votación', 'Los resultados reales están en la pestaña Resultados del administrador.'); return; }
+    if (demo) { // vista previa: cifras inventadas, para ver cómo queda
+      const T = 48, ver = e.cifras === 'nunca' || e.cifras === 'cierre' ? e.cifras : 'si'; E.votos = Object.fromEntries(e.opciones.filter((o, i) => i % 3 === 0).map((o) => [o.id, 'si']));
+      verConteo({ cifras: ver, personas: T, lista: e.opciones.map((o, i) => ({ id: o.id, lugar: i + 1, si: Math.max(1, Math.round(T * 0.88 * Math.pow(0.91, i))) })) }); return;
+    }
     caja('Un momento…', 'Estamos contando.'); const M = E; let r;
     await enviar(e.id); if (E !== M || vista !== 'resultados') return;
     try { r = await rpc('encuesta_resultados', { p_encuesta: e.id, p_llave: M.llave }); } catch (x) { if (vista === 'resultados') { caja('No pudimos abrir los resultados.', x.codigo === 'P0001' ? esc(x.message) : 'Revisa tu conexión e inténtalo de nuevo.', '<button type="button" class="boton eq-rec">Intentar de nuevo</button>'); $('.eq-rec').addEventListener('click', resultados); } return; }
@@ -215,8 +218,29 @@
     if (r.estado === 'vota') return caja('Primero, tu voto.', 'Vota y te mostramos cómo va la votación.', `<a class="boton" href="${N.href(e, pide() && !E.empezo ? 'datos' : 'votar')}">Votar</a>`);
     if (r.estado === 'cierre') return caja('Todavía no.', `Los resultados salen cuando cierre la votación${e.cierra ? `, el ${N.dia(e.cierra)}` : ''}.`, `<a class="boton" href="${N.href(e, 'listo')}">Ver mis respuestas</a>`);
     if (r.estado !== 'ok') return caja('Estos resultados los anuncia el equipo.', 'Gracias por votar.', '<a class="boton" href="#/">Ir al inicio</a>');
-    const abierta = N.fase(e) === 'abierta', fila = r.lista.map((x) => Object.assign({ o: op(x.id) }, x)).filter((x) => x.o), corte = q && e.ganan < fila.length ? e.ganan : 0;
-    main.innerHTML = `<div class="eq-hoja"><header class="eq-cab"><h1 class="t-portada">${abierta ? 'Así va la votación' : 'Así quedó la votación'}</h1><p class="entrada">${corte ? `${abierta ? 'Van entrando' : 'Entraron'} los ${corte} primeros.` : ''}${abierta ? ` Todo puede cambiar${cierre()}.` : ''}</p></header><ol class="ran">${fila.map((x, i) => `${corte && i === corte ? `<li class="corte" role="presentation">${abierta ? 'Hasta aquí entran. Estos todavía pueden subir:' : 'Hasta aquí entraron.'}</li>` : ''}<li class="${corte && i >= corte ? 'bajo' : ''}${x.o.libro ? '' : ' sin-t'}"><span class="num">${x.lugar}</span>${x.o.libro ? `<div class="mini-p">${tapa(x.o)}</div>` : ''}<div><h2 class="t-libro">${esc(nombreDe(x.o))}</h2><p class="nota">${esc(x.o.autor || x.o.detalle || '')}</p></div>${E.votos[x.id] === 'si' ? `<span class="mio">${L.ic('corazon', 18)}${q ? 'Lo quieres leer' : 'Tu voto'}</span>` : ''}</li>`).join('')}</ol><div class="acciones">${abierta ? `<a class="boton" href="${N.href(e, q ? 'lista' : 'votar')}">Cambiar ${q ? 'mis respuestas' : 'mi voto'}</a>` : ''}<a class="enlace" href="#/">Ir al inicio</a></div></div>`;
+    verConteo(r);
+  };
+  // El corazón se llena por área, no por alto: a la mitad es la mitad del dibujo
+  const CORAZON = 'M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z', NIVEL = [20, 16.6, 15.04, 13.76, 12.62, 11.54, 10.52, 9.5, 8.48, 7.38, 5.5];
+  const corazon = (n, total, i) => {
+    const p = Math.min(1, n / Math.max(1, total)) * 10, k = Math.min(9, Math.floor(p)), y = NIVEL[k] + (NIVEL[k + 1] - NIVEL[k]) * (p - k);
+    return `<svg class="cz" viewBox="3.6 4.8 16.8 16" aria-hidden="true"><clipPath id="cz-${i}"><path d="${CORAZON}"/></clipPath><path class="cz-v" d="${CORAZON}"/><g clip-path="url(#cz-${i})"><rect class="cz-l" x="3" y="${y.toFixed(2)}" width="18" height="${(21 - y).toFixed(2)}"/></g><path class="cz-b" d="${CORAZON}"/></svg>`;
+  };
+  const personas = (n) => `${n} ${n === 1 ? 'persona' : 'personas'}`;
+  const verConteo = (r) => {
+    const q = e.tipo === 'quiero', abierta = demo || N.fase(e) === 'abierta', fila = r.lista.map((x) => Object.assign({ o: op(x.id) }, x)).filter((x) => x.o), corte = q && e.ganan < fila.length ? e.ganan : 0, hay = r.cifras === 'si';
+    const mios = Object.values(E.votos).includes('si'), van = fila.slice(0, corte).filter((x) => E.votos[x.id] === 'si').length, dias = abierta && e.cierra ? Math.round((new Date(N.iso(e.cierra)) - new Date(N.iso(new Date()))) / 864e5) : -1;
+    const datos = [hay && [r.personas, r.personas === 1 ? 'persona ha votado' : 'personas han votado'], corte && mios && [`${van} de ${corte}`, abierta ? 'libros que van ganando son tuyos' : 'libros ganadores son tuyos'], dias >= 0 && (dias ? [dias, dias === 1 ? 'día para que cierre' : 'días para que cierre'] : ['Hoy', 'cierra la votación'])].filter(Boolean);
+    // Cuánto le falta al primero que quedó por fuera
+    const ult = fila[corte - 1], sig = fila[corte], falta = hay && corte ? ult.si - sig.si : -1;
+    const cerca = !abierta || falta < 0 ? '' : falta ? `A «${esc(nombreDe(sig.o))}» le ${falta === 1 ? 'falta' : 'faltan'} ${personas(falta)} para alcanzar el puesto ${corte}.` : `«${esc(nombreDe(sig.o))}» está empatado en votos con el puesto ${corte}.`;
+    const nota = r.cifras === 'pocas' && abierta ? `Cuando hayan votado ${r.minimo} personas vas a ver cuántas quieren cada libro.` : r.cifras === 'cierre' ? 'Cuántas personas quieren cada libro se sabrá al cierre.' : '';
+    main.innerHTML = `<div class="eq-hoja"><header class="eq-cab"><h1 class="t-portada">${abierta ? 'Así va la votación' : 'Así quedó la votación'}</h1><p class="entrada">${corte ? `${abierta ? 'Van entrando' : 'Entraron'} los ${corte} primeros.` : ''}${abierta ? ` Todo puede cambiar${cierre()}.` : ''}${demo ? ' Estas cifras son de ejemplo.' : ''}</p>${nota ? `<p class="nota">${q ? nota : nota.replace('quieren cada libro', 'eligieron cada respuesta')}</p>` : ''}</header>${datos.length ? `<ul class="eq-cifras">${datos.map(([n, t]) => `<li><b>${n}</b><span>${t}</span></li>`).join('')}</ul>` : ''}<ol class="ran${hay ? ' con-cz' : ''}">${fila.map((x, i) => `${corte && i === corte ? `<li class="corte" role="presentation">${abierta ? 'Hasta aquí entran. Estos todavía pueden subir.' : 'Hasta aquí entraron.'}${cerca ? ` <span>${cerca}</span>` : ''}</li>` : ''}<li class="${corte && i >= corte ? 'bajo' : ''}${x.o.libro ? '' : ' sin-t'}"><span class="num">${x.lugar}</span>${x.o.libro ? `<div class="mini-p">${tapa(x.o)}</div>` : ''}<div class="ran-t"><h2 class="t-libro">${esc(nombreDe(x.o))}</h2><p class="nota">${esc(x.o.autor || x.o.detalle || '')}</p>${hay ? `<p class="ran-n"><b>${personas(x.si)}</b> de ${r.personas}</p>` : ''}${E.votos[x.id] === 'si' ? `<span class="mio">${L.ic('corazon', 18)}${q ? 'Tú también lo quieres' : 'Tu voto'}</span>` : ''}</div>${hay ? corazon(x.si, r.personas, i) : ''}</li>`).join('')}</ol><div class="acciones">${abierta ? `<a class="boton" href="${N.href(e, q ? 'lista' : 'votar')}">Cambiar ${q ? 'mis respuestas' : 'mi voto'}</a>` : ''}<a class="enlace" href="#/">Ir al inicio</a></div></div>`;
+    // Cada corazón se llena cuando aparece en la pantalla
+    if (hay && !quieto.matches && 'IntersectionObserver' in window) {
+      const ran = $('.ran', main), ver = new IntersectionObserver((l) => l.forEach((x) => { if (x.isIntersecting) { x.target.classList.add('ya'); ver.unobserve(x.target); } }), { threshold: 0.3 });
+      ran.classList.add('anima'); ran.querySelectorAll('li:not(.corte)').forEach((x) => ver.observe(x));
+    }
   };
 
   /* ---------- Decidir qué se ve ---------- */
