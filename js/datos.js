@@ -45,6 +45,12 @@
       const pol = d.paginas.find((p) => p.slug === 'politica-de-datos'), t = pol && (pol.bloques || []).find((b) => b.tipo === 'texto' && /## Para qué los usamos/.test((b.contenido || {}).texto) && !/cédula/i.test(b.contenido.texto));
       if (t) t.contenido.texto = t.contenido.texto.replace('## Para qué los usamos', L.POLITICA_ENCUESTAS + '\n\n## Para qué los usamos');
     }
+    // Versión 4: la política cuenta qué se guarda al matricularse
+    if (!(d.version >= 4)) {
+      d.version = 4;
+      const pol = d.paginas.find((p) => p.slug === 'politica-de-datos'), t = pol && (pol.bloques || []).find((b) => b.tipo === 'texto' && /## Para qué los usamos/.test((b.contenido || {}).texto) && !/te matriculas/i.test(b.contenido.texto));
+      if (t) t.contenido.texto = t.contenido.texto.replace('## Para qué los usamos', L.POLITICA_MATRICULA + '\n\n## Para qué los usamos');
+    }
     d.paginas.forEach((p) => { p.bloques = (p.bloques || []).filter((b) => L.bloques[b.tipo]).map(sano); });
     sano(d.pie);
     return d;

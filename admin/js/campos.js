@@ -15,7 +15,7 @@
   const ic = (U.ic = (n, t = 20) => h('span', { class: 'i', html: L.ic(n, t) }));
   U.bt = (texto, icono, fn, clase = '') => h('button', { type: 'button', class: 'bt ' + clase, onclick: fn }, icono && ic(icono, 18), texto);
   U.ib = (nombre, icono, fn, at = {}) => h('button', Object.assign({ type: 'button', class: 'ib', 'aria-label': nombre, title: nombre, onclick: fn }, at), ic(icono, 18));
-  let tAviso; U.aviso = (t, mal) => { const a = document.getElementById('aviso'); a.textContent = t; a.className = 'on' + (mal ? ' mal' : ''); clearTimeout(tAviso); tAviso = setTimeout(() => { a.className = ''; }, mal ? 7000 : 3200); };
+  let tAviso; U.aviso = (t, mal) => { const a = document.getElementById('aviso'); a.textContent = t; if (a.showPopover) { a.popover = 'manual'; if (a.matches(':popover-open')) a.hidePopover(); a.showPopover(); } /* por encima de los cuadros abiertos */ a.className = 'on' + (mal ? ' mal' : ''); clearTimeout(tAviso); tAviso = setTimeout(() => { a.className = ''; }, mal ? 7000 : 3200); };
   U.confirmar = (titulo, texto, si) => new Promise((fin) => {
     const d = h('dialog', { class: 'dialogo', 'aria-label': titulo }, h('h2', {}, titulo), h('p', {}, texto), h('div', { class: 'fila fin' }, U.bt('Cancelar', null, () => d.close()), U.bt(si, null, () => { d.returnValue = 'si'; d.close('si'); }, 'fuerte')));
     d.addEventListener('close', () => { fin(d.returnValue === 'si'); d.remove(); }); document.body.append(d); d.showModal();

@@ -131,70 +131,8 @@
     return [cabeza('Libros', 'El álbum raíz: de aquí salen «Lo que estamos leyendo» y «Lo que hemos leído».', bt('Libro nuevo', 'mas', () => { const y = { id: 'libro-' + Date.now().toString(36), titulo: 'Título del libro', autor: '', sinopsis: '', dato: '', portada: '', portada_web: '', arte: { tono: E.libros.length % 8, forma: 'sol' } }; E.libros.unshift(y); E.libro = y.id; A.tabla('libros', y); A.pintar(); }, 'fuerte')), U.texto('Buscar', '', pintar, { tipo: 'search' }), lista];
   } };
 
-  /* ---------- Comunidad ---------- */
-  S.comunidad = { nombre: 'Comunidad', icono: 'gente', ancho: true, dibujar(E, A) {
-    const caja = h('div', {}, h('p', { class: 'ayuda' }, 'Cargando la lista…')); let q = '', tema = '';
-    const cargar = async () => {
-      let todos; try { todos = await L.adm.contactos(); } catch (e) { caja.replaceChildren(h('p', { class: 'avisos' }, e.message)); return; }
-      const temas = {}; todos.forEach((x) => x.temas.forEach((t) => { temas[t] = (temas[t] || 0) + 1; }));
-      const orden = Object.entries(temas).sort((a, b) => b[1] - a[1]), mes = Date.now() - 30 * 864e5, tabla = h('div', { class: 'tabla-c' });
-      const filtrados = () => todos.filter((x) => (!q || L.slug(x.nombre + ' ' + x.correo).includes(L.slug(q))) && (!tema || x.temas.includes(tema)));
-      const pintar = () => { const f = filtrados(); tabla.replaceChildren(f.length ? h('table', {}, h('thead', {}, h('tr', {}, ['Nombre', 'Correo', 'Le gusta', 'Llegó', ''].map((t) => h('th', { scope: 'col' }, t)))), h('tbody', {}, f.slice(0, 300).map((x) => h('tr', { class: x.estado === 'baja' ? 'no' : '' }, h('td', {}, x.nombre), h('td', {}, x.correo, !x.autorizado && h('small', {}, 'Falta su autorización: no le escribas aún')), h('td', {}, x.temas.join(', ')), h('td', {}, new Date(x.creado).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })), h('td', {}, h('div', { class: 'fila' }, x.usuario ? h('span', { class: 'ayuda' }, 'Con cuenta') : bt('Crear cuenta', null, () => crearCuenta({ nombre: x.nombre, correo: x.correo }, cargar), 'chico'), bt(x.estado === 'baja' ? 'Reactivar' : 'Dar de baja', null, async () => { try { const e = x.estado === 'baja' ? 'activo' : 'baja'; await L.adm.contacto(x.id, { estado: e }); x.estado = e; pintar(); } catch (er) { U.aviso(er.message, true); } }, 'chico'), ib('Borrar a ' + x.nombre, 'basura', async () => { if (await U.confirmar('¿Borrar sus datos?', `${x.nombre} (${x.correo}) sale de la lista para siempre.`, 'Borrar') && await A.borrar('contactos', { id: x.id })) { todos = todos.filter((y) => y !== x); pintar(); } }))))))) : h('p', { class: 'nada' }, todos.length ? 'Nadie coincide con esa búsqueda.' : 'Todavía no se ha unido nadie. Cuando alguien llene el formulario del sitio, aparece aquí.'), f.length > 300 ? h('p', { class: 'ayuda' }, `Se ven 300 de ${f.length}. Descarga la lista para verlas todas.`) : ''); };
-      const csv = () => { const cel = (t) => { t = String(t ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }; const u = URL.createObjectURL(new Blob(['\ufeff' + [['Nombre', 'Correo', 'Temas', 'Estado', 'Autorizó', 'Página', 'Fecha'], ...filtrados().map((x) => [x.nombre, x.correo, x.temas.join(', '), x.estado, x.autorizado ? 'sí' : 'no', x.origen, x.creado.slice(0, 10)])].map((f) => f.map(cel).join(',')).join('\r\n')], { type: 'text/csv' })); h('a', { href: u, download: `comunidad-${new Date().toISOString().slice(0, 10)}.csv` }).click(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
-      const activos = todos.filter((x) => x.estado === 'activo').length;
-      caja.replaceChildren(h('div', { class: 'datos' }, h('div', {}, h('b', {}, String(activos)), 'personas en la lista'), h('div', {}, h('b', {}, String(todos.filter((x) => +new Date(x.creado) > mes).length)), 'nuevas en 30 días'), h('div', { class: 'barras' }, h('span', {}, 'Lo que más les gusta'), orden.slice(0, 5).map(([t, n]) => h('div', { class: 'barra' }, h('span', {}, t), h('i', { style: `width:${(n / orden[0][1]) * 100}%` }), h('em', {}, String(n)))), !orden.length && h('p', { class: 'ayuda' }, 'Aún no hay temas.'))),
-        h('div', { class: 'fila filtros' }, h('div', { class: 'crece' }, U.texto('Buscar', '', (v) => { q = v; pintar(); }, { tipo: 'search' })), U.lista('Tema', '', [['', 'Todos'], ...orden.map(([t, n]) => [t, `${t} (${n})`])], (v) => { tema = v; pintar(); }), bt('Descargar CSV', 'descarga', csv)), tabla);
-      pintar();
-    };
-    cargar();
-    return [cabeza('Comunidad', 'Quienes se unieron desde el sitio. No necesitan tener cuenta.'), caja];
-  } };
-
-  /* ---------- Cuentas ---------- */
-  const entregar = (p, r) => {
-    const dir = new URL('../#/ingresar', location.href).href, primero = p.nombre.split(' ')[0];
-    const msj = r.existia ? `Hola, ${primero}. Ya tienes acceso al sitio de Lee mi alma. Entra en ${dir} con tu correo ${p.correo} y la contraseña que ya usas.` : `Hola, ${primero}. Ya tienes cuenta en Lee mi alma.\n\nEntra en ${dir}\nCorreo: ${p.correo}\nClave temporal: ${r.clave}\n\nAl entrar, creas tu propia contraseña.`;
-    const cel = String(p.celular || '').replace(/\D/g, ''), num = cel.length === 10 ? '57' + cel : cel;
-    const d = h('dialog', { class: 'dialogo', 'aria-label': 'Entregar la cuenta' }, h('h2', {}, r.existia ? 'Ya tenía cuenta' : 'Cuenta lista'), h('p', {}, r.existia ? 'Le dimos acceso al sitio. Conserva su contraseña.' : 'Mándale este mensaje. La clave no se vuelve a mostrar; si se pierde, das otra.'), h('pre', { class: 'mensaje' }, msj),
-      h('div', { class: 'fila fin' }, bt('Copiar', 'duplicar', async () => { try { await navigator.clipboard.writeText(msj); U.aviso('Mensaje copiado.'); } catch (e) { U.aviso('No se pudo copiar. Selecciónalo a mano.', true); } }), h('a', { class: 'bt', href: `https://wa.me/${num}?text=${encodeURIComponent(msj)}`, target: '_blank', rel: 'noopener' }, ic('whatsapp', 18), 'WhatsApp'), bt('Listo', null, () => d.close(), 'fuerte')));
-    d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal();
-  };
-  const crearCuenta = (inicial, despues, soySuper) => {
-    const p = Object.assign({ nombre: '', correo: '', celular: '', rol: 'miembro' }, inicial), err = h('p', { class: 'avisos', role: 'alert' }), si = h('button', { class: 'bt fuerte' }, 'Crear cuenta');
-    const d = h('dialog', { class: 'dialogo', 'aria-label': 'Crear una cuenta' }, h('form', { class: 'cuerpo', novalidate: true, onsubmit: async (e) => {
-      e.preventDefault(); err.textContent = ''; si.disabled = true; si.textContent = 'Creando…';
-      try { p.correo = p.correo.trim().toLowerCase(); const r = await L.adm.cuenta('crear', p); d.close(); entregar(p, r); despues(); } catch (x) { err.textContent = x.message; si.disabled = false; si.textContent = 'Crear cuenta'; }
-    } }, h('h2', {}, 'Crear una cuenta'), U.texto('Nombre', p.nombre, (v) => { p.nombre = v; }, { max: 80 }), U.texto('Correo', p.correo, (v) => { p.correo = v; }, { tipo: 'email', max: 160 }), U.texto('Celular (opcional)', p.celular, (v) => { p.celular = v; }, { tipo: 'tel', max: 24, ayuda: 'Para abrir el WhatsApp de la persona con el mensaje listo.' }), soySuper && U.segmentos('Permiso', p.rol, [['miembro', 'Lector o lectora'], ['admin', 'Administrador']], (v) => { p.rol = v; }), err, h('div', { class: 'fila fin' }, bt('Cancelar', null, () => d.close()), si)));
-    d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal();
-  };
-  const fechaLarga = (f) => (f ? new Date(String(f).slice(0, 10) + 'T12:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
-  const verDatos = (x) => {
-    const filas = [['Correo', x.correo], ['Celular', x.celular], ['Dirección', x.direccion], ['Fecha de nacimiento', fechaLarga(x.nacimiento)]];
-    const d = h('dialog', { class: 'dialogo', 'aria-label': 'Datos de ' + x.nombre }, h('h2', {}, x.nombre || x.correo), h('dl', { class: 'ficha-datos' }, filas.map(([t, v]) => h('div', {}, h('dt', {}, t), h('dd', {}, v || 'Sin dato')))), h('div', { class: 'fila fin' }, bt('Cerrar', null, () => d.close(), 'fuerte')));
-    d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal();
-  };
-  const borrarCuenta = (x, despues) => {
-    let contacto = false; const err = h('p', { class: 'avisos', role: 'alert' });
-    const si = bt('Borrar para siempre', 'basura', async () => { err.textContent = ''; si.disabled = true; try { await L.adm.cuenta('borrar', { id: x.id, contacto }); d.close(); U.aviso('Cuenta borrada.'); } catch (e) { err.textContent = e.message; si.disabled = false; } despues(); }, 'fuerte');
-    const d = h('dialog', { class: 'dialogo', 'aria-label': 'Borrar una cuenta' }, h('h2', {}, '¿Borrar esta cuenta?'), h('p', {}, `${x.nombre || x.correo}${x.rol === 'admin' ? ', que es administrador,' : ''} pierde su cuenta y sus datos. No se puede deshacer. Si evaluó propuestas en la sala de revisión, también se borran sus respuestas.`), h('p', {}, 'Si solo quieres que no entre, desactívala.'), U.si('Quitar también su correo de la lista de noticias', false, (v) => { contacto = v; }), err, h('div', { class: 'fila fin' }, bt('Cancelar', null, () => d.close()), si));
-    d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal();
-  };
-  S.cuentas = { nombre: 'Cuentas', icono: 'perfil', ancho: true, dibujar() {
-    const caja = h('div', {}, h('p', { class: 'ayuda' }, 'Cargando las cuentas…')); let q = '', soySuper = false;
-    const fecha = (f) => new Date(f).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
-    const cargar = async () => {
-      let todas, yo; try { [todas, yo] = await Promise.all([L.adm.cuentas(), L.adm.sesion()]); } catch (e) { caja.replaceChildren(h('p', { class: 'avisos' }, e.message)); return; }
-      const mia = (x) => yo && x.id === yo.user.id; soySuper = todas.some((x) => mia(x) && x.super);
-      const puedo = (x) => !mia(x) && !x.super && (soySuper || x.rol !== 'admin'), tabla = h('div', { class: 'tabla-c' });
-      const hacer = (accion, datos, ok) => async () => { try { const r = await L.adm.cuenta(accion, datos); if (ok) ok(r); } catch (e) { U.aviso(e.message, true); } cargar(); };
-      const permiso = (x) => { const s = h('select', { 'aria-label': 'Permiso de ' + x.nombre, disabled: !soySuper || !puedo(x), onchange: async () => { const v = s.value; s.value = x.rol; if (await U.confirmar(v === 'admin' ? '¿Hacer administrador?' : '¿Quitar el permiso de administrador?', v === 'admin' ? `${x.nombre} podrá cambiar todo el sitio, ver los datos de la comunidad y crear cuentas.` : `${x.nombre} ya no podrá entrar al administrador.`, v === 'admin' ? 'Hacer administrador' : 'Quitar permiso')) hacer('rol', { id: x.id, rol: v }, () => U.aviso('Permiso cambiado.'))(); } }, [['miembro', 'Lector o lectora'], ...(x.rol === 'coordinador' ? [['coordinador', 'Coordinador']] : []), ['admin', 'Administrador']].map(([v, t]) => h('option', { value: v }, t))); s.value = x.rol; return s; };
-      const pintar = () => { const f = todas.filter((x) => !q || L.slug(x.nombre + ' ' + x.correo).includes(L.slug(q))); tabla.replaceChildren(f.length ? h('table', {}, h('thead', {}, h('tr', {}, ['Nombre', 'Correo', 'Permiso', 'Última entrada', ''].map((t) => h('th', { scope: 'col' }, t)))), h('tbody', {}, f.slice(0, 300).map((x) => h('tr', { class: x.activo ? '' : 'no' }, h('td', {}, x.nombre || '—'), h('td', {}, x.correo), h('td', {}, x.super ? 'Superadministrador' : permiso(x)), h('td', {}, x.ultima ? fecha(x.ultima) : 'No ha entrado', x.pendiente && x.ultima && h('small', {}, 'Falta que cree su contraseña')), h('td', {}, h('div', { class: 'fila' }, mia(x) && h('span', {}, 'Eres tú'), bt('Ver datos', null, () => verDatos(x), 'chico'), puedo(x) && bt('Nueva clave', null, async () => { if (await U.confirmar('¿Dar una clave temporal?', `La contraseña actual de ${x.nombre} deja de servir.`, 'Dar clave')) hacer('clave', { id: x.id }, (r) => entregar(x, r))(); }, 'chico'), puedo(x) && bt(x.activo ? 'Desactivar' : 'Activar', null, async () => { if (!x.activo || await U.confirmar('¿Desactivar esta cuenta?', `${x.nombre} no podrá entrar. No se borra nada y la puedes volver a activar.`, 'Desactivar')) hacer('estado', { id: x.id, activo: !x.activo })(); }, 'chico'), puedo(x) && soySuper && bt('Borrar', null, () => borrarCuenta(x, cargar), 'chico'))))))) : h('p', { class: 'nada' }, 'Nadie coincide con esa búsqueda.'), f.length > 300 ? h('p', { class: 'ayuda' }, `Se ven 300 de ${f.length}. Busca por nombre o correo.`) : ''); };
-      const buscar = U.texto('Buscar', q, (v) => { q = v; pintar(); }, { tipo: 'search' });
-      caja.replaceChildren(h('div', { class: 'filtros' }, buscar), tabla); pintar();
-    };
-    cargar();
-    return [cabeza('Cuentas', 'Quienes pueden iniciar sesión en el sitio. Crear una cuenta no inscribe a la persona en un club.', bt('Crear cuenta', 'mas', () => crearCuenta({}, cargar, soySuper), 'fuerte')), caja];
-  } };
+  /* ---------- Comunidad: se dibuja en comunidad.js ---------- */
+  S.comunidad = { nombre: 'Comunidad', icono: 'gente', ancho: true };
 
   /* ---------- Versiones ---------- */
   S.versiones = { nombre: 'Versiones', icono: 'reloj', dibujar(E, A) {

@@ -5,6 +5,7 @@
     if (!r.error) return r.data;
     const c = r.error.code, m = r.error.message || '';
     if (c === 'PGRST202' || c === 'PGRST205' || c === '42P01') throw new Error('La base de datos todavía no está lista: falta correr 01-sitio.sql en Supabase.');
+    if (c === '23503') throw new Error('No se puede borrar porque tiene matrículas. Quítalas primero.');
     if (/jwt|expired/i.test(m)) throw new Error('Tu sesión venció. Vuelve a entrar.');
     if (/fetch|network/i.test(m)) throw new Error('No hay conexión con Supabase. Revisa tu internet.');
     throw new Error(m || 'Algo falló al guardar.');
@@ -32,11 +33,14 @@
     version: async (id) => bien(await sb.from('sitio_versiones').select('doc').eq('id', id).single()).doc,
     poner: async (tabla, fila) => bien(await sb.from(tabla).upsert(fila)),
     quitar: async (tabla, filtro) => bien(await sb.from(tabla).delete().match(filtro)),
-    async contactos() {
-      let todo = [], n = 0, r;
-      do { r = bien(await sb.from('contactos').select('id,nombre,correo,temas,origen,estado,creado,usuario,autorizado').order('id', { ascending: false }).range(n, n + 999)); todo = todo.concat(r); n += 1000; } while (r.length === 1000);
-      return todo;
+    // Personas, grupos, matrículas y listas, en una sola lectura
+    async comunidad() {
+      const r = await sb.rpc('comunidad');
+      if (r.error && (r.error.code === 'PGRST202' || r.error.code === '42883')) throw new Error('Falta correr 10-comunidad.sql en Supabase. Los pasos están en GUIA-COMUNIDAD.md.');
+      return bien(r);
     },
+    rpc: async (nombre, datos) => bien(await sb.rpc(nombre, datos)),
+    matricula: async (id, cambios) => bien(await sb.from('matriculas').update(cambios).eq('id', id)),
     cuentas: async () => {
       const r = await sb.rpc('listar_personas');
       if (r.error && r.error.code === 'PGRST202') throw new Error('Falta correr 06-datos-y-superadmin.sql en Supabase.');

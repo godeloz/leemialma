@@ -42,6 +42,8 @@
 
   L.POLITICA_ENCUESTAS = 'Si votas en una encuesta, guardamos tus respuestas. Algunas encuestas piden además tu nombre, tu número de cédula, tu celular o el día en que prefieres reunirte. La cédula sirve para que cada persona vote una sola vez: solo la ve el equipo y no se publica. Si después creas tu cuenta, tu voto queda guardado en ella.';
 
+  L.POLITICA_MATRICULA = 'Si te matriculas en un club, guardamos el grupo y los meses en que participas, y si pagaste, cómo y cuánto. El equipo también puede guardar notas para organizar los grupos. Solo las ve el equipo.';
+
   const politica = `Esta página cuenta qué hacemos con los datos que nos dejas. Es la versión inicial y la iremos completando a medida que crezca el sitio.
 
 ## Quién guarda tus datos
@@ -55,6 +57,8 @@ Si creas una cuenta, guardamos tus nombres y apellidos, tu correo, tu celular, t
 Si entras con Google, recibimos tu nombre, tu correo y tu foto de perfil. Nunca recibimos tu contraseña de Google.
 
 ${L.POLITICA_ENCUESTAS}
+
+${L.POLITICA_MATRICULA}
 
 ## Para qué los usamos
 - Escribirte sobre los clubes, los libros y los encuentros.
@@ -82,7 +86,7 @@ Vigente desde diciembre de 2026.`;
     ]);
     const oculto = (b) => Object.assign(b, { visible: false });
     return {
-      version: 3,
+      version: 4,
       marca: { nombre: 'Lee mi alma', descripcion: 'Comunidad de clubes de lectura en Medellín: literatura, libros en inglés y lecturas ecológicas.', instagram: 'leemialma', whatsapp: '', logos: { principal: { url: '', alto: 60, altoMovil: 48, conNombre: true }, pie: { url: '', alto: 72, altoMovil: 60 }, icono: { url: '' } } },
       apariencia: { paleta: 'amapola', titulares: 'fraunces', esquinas: 'suaves' },
       paletas: L.copiar(L.PALETAS),
