@@ -39,7 +39,11 @@
       if (r.error && (r.error.code === 'PGRST202' || r.error.code === '42883')) throw new Error('Falta correr 10-comunidad.sql en Supabase. Los pasos están en GUIA-COMUNIDAD.md.');
       return bien(r);
     },
-    rpc: async (nombre, datos) => bien(await sb.rpc(nombre, datos)),
+    async rpc(nombre, datos) {
+      const r = await sb.rpc(nombre, datos);
+      if (r.error && r.error.code === 'PGRST202') throw new Error('Falta correr en Supabase el archivo más reciente de la carpeta supabase.');
+      return bien(r);
+    },
     async correos() {
       const r = await sb.rpc('correos_equipo');
       if (r.error && (r.error.code === 'PGRST202' || r.error.code === '42883')) throw new Error('Falta correr 11-correos.sql en Supabase. Los pasos están en GUIA-CORREOS.md.');

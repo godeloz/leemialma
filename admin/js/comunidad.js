@@ -178,7 +178,8 @@
         h('div', { class: 'fila envuelve' }, bt('Escribirle un correo', 'correo', async () => { await guardarNota(); d.close(); K.escribir([{ t: 'persona', id: p.id }]); }, 'chico'), whatsapp(p)),
         h('section', { class: 'aparte' }, h('div', { class: 'fila entre' }, h('h3', {}, 'Matrículas'), bt('Matricular', 'mas', () => matricular({ ids: [p.id], despues: pintar }), 'chico')),
           mats.length ? h('ul', { class: 'renglones' }, mats.map((m) => h('li', {}, h('span', {}, nGrupo(m.grupo), h('small', {}, `${nMes(m.mes)} · ${PAGO.find(([v]) => v === m.pago)[1]}`)), ib(`Quitar la matrícula de ${nMes(m.mes)}`, 'basura', async () => { if (await U.confirmar('¿Quitar esta matrícula?', `${p.nombre} sale de ${nGrupo(m.grupo)} en ${nMes(m.mes)}.`, 'Quitar')) hacer(() => L.adm.quitar('matriculas', { id: m.id })); })))) : h('p', { class: 'ayuda' }, 'No ha estado en ningún grupo.')),
-        h('section', { class: 'aparte' }, h('h3', {}, 'Correos'), h('p', {}, p.estado === 'baja' ? (p.baja_por === 'equipo' ? 'El equipo la dio de baja. No recibe noticias.' : 'Pidió no recibir noticias. Solo ella puede volver a activarlas, desde el sitio.') : p.autorizado ? 'Recibe las noticias de la comunidad.' : 'Todavía no autoriza el uso de sus datos: no le llegan los correos de la comunidad.' + (p.usuario ? ' El sitio se lo pide cuando entre.' : '')),
+        autorizacion(p, mia, hacer, pintar),
+        h('section', { class: 'aparte' }, h('h3', {}, 'Correos'), h('p', {}, p.estado === 'baja' ? (p.baja_por === 'equipo' ? 'El equipo la dio de baja. No recibe noticias.' : 'Pidió no recibir noticias. Solo ella puede volver a activarlas, desde el sitio.') : p.autorizado ? 'Recibe las noticias de la comunidad.' : 'No le llegan correos de la comunidad hasta que autorice el uso de sus datos.'),
           recibidos(p), p.temas.length > 0 && h('p', { class: 'ayuda' }, 'Le gusta: ' + p.temas.join(', ')),
           p.estado === 'activo' ? h('div', {}, bt('Dar de baja', null, () => hacer(() => L.adm.contacto(p.id, { estado: 'baja' })), 'chico')) : p.baja_por === 'equipo' && h('div', {}, bt('Reactivar', null, () => hacer(() => L.adm.contacto(p.id, { estado: 'activo' })), 'chico')),
           fijas.length > 0 && h('fieldset', { class: 'campo' }, h('legend', {}, 'Está en estas listas'), h('div', { class: 'seg' }, fijas.map((l) => h('label', {}, h('input', { type: 'checkbox', checked: p.listas.includes(l.id), onchange: (e) => { const si = e.target.checked; hacer(() => (si ? L.adm.rpc('lista_agregar', { p_lista: l.id, p_contactos: [p.id] }) : L.adm.quitar('lista_personas', { lista: l.id, contacto: p.id }))); } }), h('span', {}, l.nombre)))))),
@@ -194,6 +195,23 @@
       ].flat().filter(Boolean));
     };
     pintar();
+  };
+  /* Si autorizó el uso de sus datos, cuándo y cómo. El superadministrador puede
+     registrar una autorización que ya recibió; la que dio la persona no se toca. */
+  const autorizacion = (p, mia, hacer, pintar) => {
+    const registrar = (si, como) => L.adm.rpc('autorizacion_registrar', { p_contacto: p.id, p_si: si, p_como: como || '' }), deEquipo = p.autorizo_equipo || (mia && p.autorizado), cuando = p.autorizado_el ? ' el ' + fecha(p.autorizado_el, true) : '';
+    const dice = !p.autorizado ? `No ha autorizado el uso de sus datos.${p.usuario ? ' El sitio se lo pide al entrar en Ingresar.' : ''}` : p.autorizo_equipo ? `La registró ${(p.autorizo_nota.match(/equipo \((.+)\)\. Cómo la dio/) || [])[1] || 'el equipo'}${cuando}.` : p.autorizo_nota ? `La diste desde el administrador${cuando}.` : `La dio en el sitio${cuando}.`;
+    const como = p.autorizo_equipo && (p.autorizo_nota.split('Cómo la dio: ')[1] || '');
+    const marcar = async (si, e) => {
+      e.target.checked = !si; // cambia solo cuando queda guardado
+      if (mia && si) return hacer(() => registrar(true), 'Autorización guardada.');
+      if (!si) { if (await U.confirmar('¿Quitar esta autorización?', `${mia ? 'Dejas' : p.nombre + ' deja'} de recibir los correos de la comunidad.`, 'Quitar')) hacer(() => registrar(false), 'Autorización retirada.'); return; }
+      let medio = 'Por WhatsApp', nota = '';
+      formulario('Registrar su autorización', [h('p', {}, `Confirma que ${p.nombre} te autorizó a guardar sus datos y a escribirle sobre los clubes, los libros y los encuentros.`), U.segmentos('¿Cómo te lo dijo?', medio, ['Por WhatsApp', 'Por correo', 'En persona', 'Por escrito'].map((t) => [t, t]), (v) => { medio = v; }), U.texto('Algún detalle (opcional)', '', (v) => { nota = v; }, { max: 120, ejemplo: 'Por ejemplo: en el encuentro del martes' }), h('p', { class: 'ayuda' }, 'Queda guardado que la registraste tú, con la fecha de hoy.')], 'Registrar', async () => {
+        await registrar(true, medio + (nota.trim() ? '. ' + nota.trim() : '')); U.aviso('Autorización registrada.'); await cargar(); pintar();
+      });
+    };
+    return h('section', { class: 'aparte' }, h('h3', {}, 'Autorización de datos'), soySuper && (!p.autorizado || deEquipo) ? U.si(p.autorizado ? 'Autorizó' : mia ? 'Autorizo el uso de mis datos' : 'Me autorizó a usar sus datos', p.autorizado, marcar, dice) : h('p', { class: p.autorizado ? '' : 'ojo' }, p.autorizado && ic('check', 18), dice), como && h('p', { class: 'ayuda' }, como));
   };
   // Se pide aparte, para que la ficha abra de una
   const recibidos = (p) => {

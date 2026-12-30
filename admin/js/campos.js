@@ -26,7 +26,7 @@
   U.texto = (nombre, valor, fn, o = {}) => con(nombre, o.ayuda, h('input', { type: o.tipo || 'text', value: valor || '', placeholder: o.ejemplo, maxlength: o.max || 300, oninput: (e) => fn(e.target.value) }));
   U.largo = (nombre, valor, fn, o = {}) => con(nombre, o.ayuda, h('textarea', { rows: o.alto || 4, value: valor || '', oninput: (e) => fn(e.target.value) }));
   U.lista = (nombre, valor, opciones, fn, o = {}) => { const s = h('select', { onchange: (e) => fn(e.target.value) }, opciones.map(([v, t]) => h('option', { value: v }, t))); s.value = valor == null ? '' : valor; return con(nombre, o.ayuda, s); };
-  U.si = (nombre, valor, fn, ayuda) => h('label', { class: 'si' }, h('input', { type: 'checkbox', checked: !!valor, onchange: (e) => fn(e.target.checked) }), h('span', { class: 'palanca' }), h('span', {}, nombre, ayuda && h('small', {}, ayuda)));
+  U.si = (nombre, valor, fn, ayuda) => h('label', { class: 'si' }, h('input', { type: 'checkbox', checked: !!valor, onchange: (e) => fn(e.target.checked, e) }), h('span', { class: 'palanca' }), h('span', {}, nombre, ayuda && h('small', {}, ayuda)));
   U.segmentos = (nombre, valor, opciones, fn) => {
     const g = 's' + ++n;
     return h('fieldset', { class: 'campo' }, h('legend', {}, nombre), h('div', { class: 'seg' }, opciones.map(([v, t]) => h('label', {}, h('input', { type: 'radio', name: g, value: v, checked: v === valor, onchange: () => fn(v) }), h('span', {}, t)))));
