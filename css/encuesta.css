@@ -1,10 +1,10 @@
 /* Encuestas: la tarjeta del home y la página de votación */
 .ev-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px}
-.ev{background:var(--fondo);color:var(--tinta);--fg:var(--tinta);--fg2:var(--suave);--boton:var(--tinta);--sobre-boton:var(--fondo);border-radius:var(--r-panel);padding:clamp(24px,3vw,40px);display:flex;flex-direction:column;gap:22px;justify-content:space-between;min-width:0;box-shadow:var(--sombra)}
+.ev{background:var(--tarjeta,var(--fondo));color:var(--sobre-tarjeta,var(--tinta));--fg:var(--sobre-tarjeta,var(--tinta));--fg2:var(--suave-tarjeta,var(--suave));--boton:var(--tinta);--sobre-boton:var(--fondo);border-radius:var(--r-panel);padding:clamp(24px,3vw,40px);display:flex;flex-direction:column;gap:22px;justify-content:space-between;min-width:0;box-shadow:var(--sombra)}
 .ev-t{display:flex;flex-direction:column;gap:8px}.ev .t-tarjeta{font-size:clamp(28px,2.6vw,36px)}
 .ev-ab{display:flex;justify-content:center;align-items:flex-end;height:250px;overflow:hidden;margin:0 calc(clamp(24px,3vw,40px)*-1)}.ev-ab .portada{width:140px;margin-bottom:16px;border-radius:8px}
 .ev-ab .portada:nth-child(1){transform:rotate(-8deg) translate(34px,10px)}.ev-ab .portada:nth-child(2){z-index:1}.ev-ab .portada:nth-child(3){transform:rotate(8deg) translate(-34px,10px)}
-.ev-av{height:6px;border-radius:6px;background:var(--linea);overflow:hidden;margin-top:8px}.ev-av i{display:block;height:100%;background:var(--tinta)}
+.ev-av{height:6px;border-radius:6px;background:var(--linea);overflow:hidden;margin-top:8px}.ev-av i{display:block;height:100%;background:currentColor}
 @media (min-width:861px){.ev-una .ev{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 56px;align-items:center}.ev-una .ev>*{grid-column:1}.ev-una .ev-ab{grid-column:2;grid-row:1/span 5;height:330px;margin:0}.ev-una .ev-ab .portada{width:190px}.ev-una .boton{justify-self:start;width:auto;min-width:240px}.ev-una .t-tarjeta{font-size:clamp(34px,3.6vw,50px)}}
 
 .solo-voz{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

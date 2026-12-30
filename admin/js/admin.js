@@ -6,7 +6,7 @@
 
   const entrar = (msj) => {
     const err = h('p', { class: 'avisos', role: 'alert' }, msj || ''), co = h('input', { id: 'co', type: 'email', autocomplete: 'username', required: true }), cl = h('input', { id: 'cl', type: 'password', autocomplete: 'current-password', required: true }), b = h('button', { class: 'bt fuerte ancho' }, 'Entrar');
-    app.replaceChildren(h('main', { class: 'entrar' }, h('form', { onsubmit: async (e) => { e.preventDefault(); err.textContent = ''; b.disabled = true; try { await L.adm.entrar(co.value.trim(), cl.value); await abrir(); } catch (x) { err.textContent = x.message; } b.disabled = false; } }, h('span', { class: 'lg', html: L.logo({ marca: { nombre: 'Lee mi alma', logos: { principal: { alto: 84, altoMovil: 84 } } } }) }), h('h1', {}, 'Administrador'), h('div', { class: 'campo' }, h('label', { for: 'co' }, 'Correo'), co), h('div', { class: 'campo' }, h('label', { for: 'cl' }, 'Contraseña'), cl), err, b, h('a', { href: '../' }, 'Ir al sitio'))));
+    app.replaceChildren(h('main', { class: 'entrar' }, h('form', { onsubmit: async (e) => { e.preventDefault(); err.textContent = ''; b.disabled = true; try { await L.adm.entrar(co.value.trim(), cl.value); await abrir(); } catch (x) { err.textContent = x.message; } b.disabled = false; } }, h('span', { class: 'lg', html: L.logo({ marca: { nombre: 'Lee mi alma', logos: { principal: { cual: 'completo', alto: 110, altoMovil: 110 } } } }) }), h('h1', {}, 'Administrador'), h('div', { class: 'campo' }, h('label', { for: 'co' }, 'Correo'), co), h('div', { class: 'campo' }, h('label', { for: 'cl' }, 'Contraseña'), cl), err, b, h('a', { href: '../' }, 'Ir al sitio'))));
   };
 
   const poner = (t, mal) => { if (estado) { estado.textContent = t; estado.classList.toggle('mal', !!mal); } };
@@ -30,10 +30,10 @@
     vista(mover) {
       if (!listo || !marco) return;
       const enc = E.sec === 'encuestas' && E.encuestas.find((x) => x.id === E.encuesta);
-      marco.contentWindow.postMessage({ tipo: 'lma-vista', slug: enc ? `encuesta/${enc.id}/${E.pestE === 'datos' ? 'datos' : E.pestE === 'resultados' ? 'resultados' : 'votar'}` : E.pagina, bloque: E.sec === 'paginas' ? E.bloque : null, mover: !!mover, datos: { doc: L.copiar(E.doc), clubes: L.copiar(E.clubes.filter((c) => c.visible)), libros: L.copiar(E.libros), lecturas: L.copiar(E.lecturas), encuestas: L.copiar(E.encuestas.filter((x) => x.visible || x === enc)).map((x) => Object.assign(x, { opciones: x.opciones.map((o) => { const l = o.libro && E.libros.find((y) => y.id === o.libro); return l ? Object.assign({}, o, { titulo: l.titulo, autor: l.autor, sinopsis: l.sinopsis, portada: l.portada, portada_web: l.portada_web, arte: l.arte }) : o; }).filter((o) => !o.libro || o.titulo) })) } }, location.origin);
+      marco.contentWindow.postMessage({ tipo: 'lma-vista', slug: enc ? `encuesta/${enc.id}/${E.pestE === 'datos' ? 'datos' : E.pestE === 'resultados' ? 'resultados' : 'votar'}` : E.pagina, bloque: E.sec === 'paginas' ? E.bloque : E.sec === 'marca' && E.pestM === 'pie' ? 'pie' : null, mover: !!mover, datos: { doc: L.copiar(E.doc), clubes: L.copiar(E.clubes.filter((c) => c.visible)), libros: L.copiar(E.libros), lecturas: L.copiar(E.lecturas), encuestas: L.copiar(E.encuestas.filter((x) => x.visible || x === enc)).map((x) => Object.assign(x, { opciones: x.opciones.map((o) => { const l = o.libro && E.libros.find((y) => y.id === o.libro); return l ? Object.assign({}, o, { titulo: l.titulo, autor: l.autor, sinopsis: l.sinopsis, portada: l.portada, portada_web: l.portada_web, arte: l.arte }) : o; }).filter((o) => !o.libro || o.titulo) })) } }, location.origin);
     },
     pintar() {
-      const s = L.secciones[E.sec], donde = E.sec + E.bloque + E.libro + E.encuesta + E.pestE, y = panel.dataset.donde === donde ? panel.scrollTop : 0; U.encuestas = E.encuestas;
+      const s = L.secciones[E.sec], donde = E.sec + E.bloque + E.libro + E.encuesta + E.pestE + (E.sec === 'marca' ? E.pestM + E.paletaE : ''), y = panel.dataset.donde === donde ? panel.scrollTop : 0; U.encuestas = E.encuestas;
       panel.replaceChildren(...s.dibujar(E, A).flat(9).filter(Boolean)); panel.dataset.donde = donde; panel.scrollTop = y;
       app.firstChild.classList.toggle('solo', !!s.ancho);
       document.querySelectorAll('.lado [data-sec]').forEach((b) => (b.dataset.sec === E.sec ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
@@ -78,7 +78,7 @@
     // El computador se dibuja a 1280 px y se encoge para que quepa
     const medir = () => { const w = lienzo.clientWidth, a = lienzo.clientHeight; if (!w) return; if (E.disp === 'pc') { const k = Math.min(1, w / 1280); marco.style.cssText = `width:${w / k}px;height:${a / k}px;transform:scale(${k})`; } else marco.style.cssText = `width:390px;height:${a}px;max-width:100%;margin:0 auto`; };
     new ResizeObserver(medir).observe(lienzo);
-    app.replaceChildren(h('div', { class: 'todo' }, h('nav', { class: 'lado', 'aria-label': 'Secciones del administrador' }, h('span', { class: 'lg', html: L.logo({ marca: { nombre: 'Lee mi alma', logos: { principal: { alto: 44, altoMovil: 36 } } } }) }), Object.entries(L.secciones).map(([k, s]) => h('button', { type: 'button', 'data-sec': k, onclick: () => A.ir(k) }, ic(s.icono, 22), h('span', {}, s.nombre))), h('button', { type: 'button', class: 'salir', onclick: async () => { await guardar(); await L.adm.salir(); location.reload(); } }, ic('salir', 22), h('span', {}, 'Salir'))),
+    app.replaceChildren(h('div', { class: 'todo' }, h('nav', { class: 'lado', 'aria-label': 'Secciones del administrador' }, h('span', { class: 'lg', html: L.logo({ marca: { nombre: 'Lee mi alma', logos: { principal: { cual: 'completo', alto: 58, altoMovil: 36 } } } }) }), Object.entries(L.secciones).map(([k, s]) => h('button', { type: 'button', 'data-sec': k, onclick: () => A.ir(k) }, ic(s.icono, 22), h('span', {}, s.nombre))), h('button', { type: 'button', class: 'salir', onclick: async () => { await guardar(); await L.adm.salir(); location.reload(); } }, ic('salir', 22), h('span', {}, 'Salir'))),
       h('main', { class: 'medio' }, h('div', { class: 'barra-e' }, estado, h('button', { type: 'button', class: 'bt ver', onclick: () => { app.firstChild.classList.toggle('viendo'); medir(); } }, ic('ojo', 18), 'Ver'), btPub), panel), zona));
     A.pintar(); refrescar();
   }
@@ -86,6 +86,7 @@
   window.addEventListener('message', (e) => {
     if (e.origin !== location.origin || !marco || e.source !== marco.contentWindow || !e.data) return;
     if (e.data.tipo === 'lma-lista') { listo = true; A.vista(); }
+    if (e.data.tipo === 'lma-tocar' && e.data.id === 'menu') { E.pestM = 'encabezado'; A.ir('marca'); app.firstChild.classList.remove('viendo'); return; }
     if (e.data.tipo === 'lma-tocar') { E.sec = 'paginas'; E.bloque = e.data.id; E.pest = E.pest || 'contenido'; A.pintar(); A.vista(); app.firstChild.classList.remove('viendo'); }
   });
   window.addEventListener('beforeunload', (e) => { if ((sucio && !E.choque) || guardando || Object.keys(tTabla).length) { e.preventDefault(); e.returnValue = ''; } });

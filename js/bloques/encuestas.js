@@ -23,6 +23,7 @@
 
   L.bloque({
     tipo: 'encuestas', nombre: 'Encuestas abiertas', que: 'Invita a votar. Sale solo cuando hay una encuesta visible.', icono: 'voto', fondo: 'superficie',
+    colores: ['clubes', ['tarjeta', 'Tarjetas'], ['sobreTarjeta', 'Texto de las tarjetas']], tarjetaDe: 'fondo', columnas: true,
     variantes: [{ id: 'tarjetas', nombre: 'Tarjetas con portadas' }],
     campos: [{ id: 'titulo', nombre: 'Título', tipo: 'texto' }, { id: 'texto', nombre: 'Texto', tipo: 'largo' }, { id: 'encuesta', nombre: '¿Cuál encuesta?', tipo: 'encuesta' }],
     inicial: { titulo: '¿Qué leemos este año?', texto: 'Cuéntanos qué quieres leer. Vota todo el que quiera, aunque no esté en un club.', encuesta: '' },

@@ -6,6 +6,7 @@
 
   L.bloque({
     tipo: 'leyendo', nombre: 'Lo que estamos leyendo', que: 'El libro actual de cada club. Se llena desde la sección Libros.', icono: 'libro', fondo: 'fondo',
+    colores: ['clubes'], columnas: true,
     variantes: [{ id: 'columnas', nombre: 'Uno por club' }, { id: 'fichas', nombre: 'Fichas con sinopsis' }],
     campos: [{ id: 'titulo', nombre: 'Título', tipo: 'texto' }, { id: 'texto', nombre: 'Texto', tipo: 'largo' }, campoClub],
     inicial: { titulo: 'Lo que estamos leyendo', texto: '', club: '' },
@@ -22,6 +23,7 @@
 
   L.bloque({
     tipo: 'leidos', nombre: 'Lo que hemos leído', que: 'Los libros que han pasado por los clubes, con filtro por club.', icono: 'album', fondo: 'superficie',
+    colores: ['clubes'], columnas: 'rejilla',
     variantes: [{ id: 'fila', nombre: 'Fila que se desliza' }, { id: 'rejilla', nombre: 'Rejilla' }],
     campos: [{ id: 'titulo', nombre: 'Título', tipo: 'texto' }, { id: 'texto', nombre: 'Texto', tipo: 'largo' }, campoClub, { id: 'boton', nombre: 'Enlace', tipo: 'texto' }, { id: 'destino', nombre: '¿A dónde lleva?', tipo: 'destino' }],
     inicial: { titulo: 'Lo que hemos leído', texto: '', club: '', boton: '', destino: '' },

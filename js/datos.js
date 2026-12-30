@@ -51,6 +51,17 @@
       const pol = d.paginas.find((p) => p.slug === 'politica-de-datos'), t = pol && (pol.bloques || []).find((b) => b.tipo === 'texto' && /## Para qué los usamos/.test((b.contenido || {}).texto) && !/te matriculas/i.test(b.contenido.texto));
       if (t) t.contenido.texto = t.contenido.texto.replace('## Para qué los usamos', L.POLITICA_MATRICULA + '\n\n## Para qué los usamos');
     }
+    // Versión 5: logo elegible y paleta de la marca. Un logo que el equipo ya subió se conserva.
+    if (!(d.version >= 5)) {
+      d.version = 5;
+      const g = d.marca.logos = L.copiar(d.marca.logos), subido = (l, id, nombre) => { if (!l || !l.url) return false; d.marca.biblioteca = [...(d.marca.biblioteca || []), { id, nombre, url: l.url }]; l.cual = id; l.url = ''; return true; };
+      const tenia = subido(g.principal, 'subido', 'El que ya estaba'); subido(g.pie, 'subido-pie', 'El del pie');
+      if (tenia) g.principal.modo = g.principal.conNombre === false ? 'logo' : 'ambos';
+      if (g.icono && g.icono.url) d.marca.icono = Object.assign({}, d.marca.icono, { figura: 'propio' });
+      if (!d.paletas.some((p) => p.id === L.PALETA_MARCA.id)) d.paletas = [L.copiar(L.PALETA_MARCA), ...d.paletas];
+    }
+    ['principal', 'pie'].forEach((k) => { d.marca.logos[k] = Object.assign({}, base.marca.logos[k], d.marca.logos[k]); });
+    d.menu.estilo = Object.assign({}, base.menu.estilo, d.menu.estilo);
     d.paginas.forEach((p) => { p.bloques = (p.bloques || []).filter((b) => L.bloques[b.tipo]).map(sano); });
     sano(d.pie);
     return d;

@@ -4,6 +4,7 @@
 
   L.bloque({
     tipo: 'cifras', nombre: 'La comunidad en cifras', que: 'Hasta cuatro datos reales de la comunidad.', icono: 'gente', fondo: 'fondo',
+    colores: [['tarjeta', 'Tarjetas', 'tarjetas'], ['sobreTarjeta', 'Texto de las tarjetas', 'tarjetas'], ['icono', 'Íconos', 'tarjetas'], ['cifra', 'Datos'], ['linea', 'Líneas', 'linea']], columnas: true,
     variantes: [{ id: 'tarjetas', nombre: 'Tarjetas con ícono' }, { id: 'linea', nombre: 'En una línea, sin ícono' }],
     campos: [{ id: 'titulo', nombre: 'Título', tipo: 'texto' }, { id: 'texto', nombre: 'Texto', tipo: 'largo' }, { id: 'lista', nombre: 'Datos', tipo: 'lista', max: 4, uno: 'dato', campos: [{ id: 'cifra', nombre: 'Dato', tipo: 'texto' }, { id: 'texto', nombre: 'Qué cuenta', tipo: 'texto' }, { id: 'icono', nombre: 'Ícono', tipo: 'icono' }] }],
     inicial: { titulo: '', texto: '', lista: [{ cifra: '400', texto: 'personas en la comunidad', icono: 'gente' }, { cifra: '3 clubes', texto: 'literatura, inglés y ecológico', icono: 'libro' }, { cifra: 'Cada semana', texto: 'nos encontramos a conversar', icono: 'taza' }, { cifra: 'Cada mes', texto: 'empieza un ciclo nuevo', icono: 'calendario' }] },
@@ -18,6 +19,7 @@
 
   L.bloque({
     tipo: 'haz-parte', nombre: 'Haz parte: elegir', que: 'Dos caminos: crear una cuenta o solo recibir noticias.', icono: 'mano', fondo: 'fondo',
+    colores: [['acento', 'Tarjeta de la cuenta'], ['tarjeta', 'Tarjeta de noticias'], ['sobreTarjeta', 'Texto de noticias'], ['icono', 'Chulitos']],
     variantes: [{ id: 'tarjetas', nombre: 'Dos tarjetas' }],
     campos: [
       { id: 'titulo', nombre: 'Título', tipo: 'texto' }, { id: 'texto', nombre: 'Texto', tipo: 'largo' },
@@ -52,6 +54,7 @@
 
   L.bloque({
     tipo: 'unete', nombre: 'Únete a la comunidad', que: 'Formulario para dejar nombre, correo y temas. No crea una cuenta.', icono: 'mano', fondo: 'fondo',
+    colores: [['acento', 'Panel de color', 'panel'], ['tarjeta', 'Formulario'], ['sobreTarjeta', 'Texto del formulario'], ['icono', 'Chulitos']],
     variantes: [{ id: 'panel', nombre: 'Panel de color y formulario' }, { id: 'tarjeta', nombre: 'Texto y tarjeta' }, { id: 'sencillo', nombre: 'Solo el formulario' }],
     campos: [
       { id: 'titulo', nombre: 'Título', tipo: 'texto' }, { id: 'texto', nombre: 'Texto', tipo: 'largo' },
@@ -120,6 +123,7 @@ ${wa && c.whatsapp ? `<a class="enlace centro" href="${L.esc(wa)}" target="_blan
 
   L.bloque({
     tipo: 'detras', nombre: 'Quién está detrás', que: 'Foto y texto en primera persona: el espacio de la marca personal.', icono: 'perfil', fondo: 'superficie',
+    colores: [],
     variantes: [{ id: 'izquierda', nombre: 'Foto a la izquierda' }, { id: 'derecha', nombre: 'Foto a la derecha' }],
     campos: [{ id: 'titulo', nombre: 'Título', tipo: 'texto' }, { id: 'texto', nombre: 'Texto', tipo: 'largo' }, { id: 'imagen', nombre: 'Foto', tipo: 'imagen' }, { id: 'imagenTexto', nombre: 'Describe la foto', tipo: 'texto' }, { id: 'boton', nombre: 'Enlace', tipo: 'texto' }, { id: 'destino', nombre: '¿A dónde lleva?', tipo: 'destino' }],
     inicial: { titulo: 'Quién está detrás', texto: '', imagen: '', imagenTexto: '', boton: '', destino: '' },
@@ -132,6 +136,7 @@ ${wa && c.whatsapp ? `<a class="enlace centro" href="${L.esc(wa)}" target="_blan
 
   L.bloque({
     tipo: 'galeria', nombre: 'Galería', que: 'Fotos de los encuentros.', icono: 'foto', fondo: 'fondo',
+    colores: [], columnas: 'mosaico',
     variantes: [{ id: 'mosaico', nombre: 'Mosaico' }, { id: 'fila', nombre: 'Fila que se desliza' }],
     campos: [{ id: 'titulo', nombre: 'Título', tipo: 'texto' }, { id: 'texto', nombre: 'Texto', tipo: 'largo' }, { id: 'fotos', nombre: 'Fotos', tipo: 'lista', max: 24, uno: 'foto', campos: [{ id: 'imagen', nombre: 'Foto', tipo: 'imagen' }, { id: 'texto', nombre: 'Qué se ve', tipo: 'texto' }] }],
     inicial: { titulo: 'Así son los encuentros', texto: '', fotos: [] },

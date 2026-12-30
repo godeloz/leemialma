@@ -10,7 +10,7 @@
      otra versión que estos archivos, se pide de nuevo una sola vez.
      Al publicar cambios de código, subir este valor y el de los dos index.html
      (data-v y ?v=). */
-  LMA.VERSION = '2026-12-30e';
+  LMA.VERSION = '2026-12-30f';
   if (document.documentElement.dataset.v !== LMA.VERSION && window.fetch) {
     let ya = '1'; const k = 'lma:version:' + LMA.VERSION + location.pathname + location.search;
     try { ya = sessionStorage.getItem(k); sessionStorage.setItem(k, '1'); } catch (e) { /* bloqueado: no se arriesga a recargar sin fin */ }
@@ -88,6 +88,7 @@
     descarga: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', subir: '<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>',
     salir: '<path d="M14 4.5H6v15h8M10 12h10.5M17 8.5l3.5 3.5-3.5 3.5"/>',
     movil: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',
+    letra: '<path d="M4.5 19 10 5h1.5L17 19M6.6 14h8.3M17.5 10.5c3-1.6 4-.2 4 1.8V19"/>', rejilla: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>', deshacer: '<path d="M8 5 4 9l4 4"/><path d="M4 9h9.5a5.5 5.5 0 0 1 0 11H9"/>',
     pantalla: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/>'
   };
   LMA.iconos = Object.keys(P);
@@ -106,16 +107,7 @@
     ['marca', 'Bloque oscuro'], ['sobre-marca', 'Texto claro'], ['acento', 'Color principal'], ['sec', 'Color secundario'],
     ['c1', 'Literatura'], ['c2', 'Inglés'], ['c3', 'Ecológico']
   ];
-  // Escribe la paleta como variables CSS y calcula qué texto va encima de cada color
-  LMA.varsPaleta = (pal) => {
-    const c = {};
-    LMA.papeles.forEach(([k]) => { const v = pal.colores[k]; c[k] = LMA.esColor(v) ? v : LMA.PALETAS[0].colores[k]; });
-    const encima = (k) => (LMA.contraste(c[k], c.tinta) >= LMA.contraste(c[k], c['sobre-marca']) ? c.tinta : c['sobre-marca']);
-    let s = Object.entries(c).map(([k, v]) => `--${k}:${v}`).join(';');
-    ['acento', 'sec', 'c1', 'c2', 'c3'].forEach((k) => { s += `;--sobre-${k}:${encima(k)}`; });
-    return s;
-  };
-  LMA.paleta = (doc, id) => (doc.paletas || []).find((p) => p.id === id) || LMA.PALETAS.find((p) => p.id === id) || LMA.PALETAS[0];
+  LMA.paleta = (doc, id) => (doc.paletas || []).find((p) => p.id === id) || LMA.PALETAS.find((p) => p.id === id) || LMA.PALETAS[0]; // varsPaleta y el logo están en marca.js
 
   /* ---------- Registro de bloques ----------
      Cada bloque dice cómo se llama, qué disposiciones tiene, qué textos se
@@ -127,11 +119,11 @@
     const d = LMA.bloques[tipo];
     return {
       id: LMA.id(), tipo, visible: true,
-      diseno: Object.assign({ variante: d.variantes[0].id, paleta: '', fondo: d.fondo || 'fondo', espacio: 'normal', titulo: 'normal', alineacion: 'izquierda' }, diseno),
+      diseno: Object.assign({ variante: d.variantes[0].id, paleta: '', fondo: d.fondo || 'fondo', espacio: 'normal', titulo: 'normal', alineacion: 'izquierda' }, LMA.copiar(LMA.DISENO), LMA.copiar(d.diseno || {}), diseno),
       contenido: Object.assign(LMA.copiar(d.inicial || {}), LMA.copiar(contenido))
     };
   };
-  LMA.FONDOS = [['fondo', 'Crema'], ['superficie', 'Claro'], ['acento', 'Color principal'], ['sec', 'Color secundario'], ['marca', 'Oscuro']];
+  LMA.FONDOS = [['fondo', 'Base'], ['superficie', 'Claro'], ['acento', 'Color principal'], ['sec', 'Color secundario'], ['marca', 'Oscuro']];
   LMA.ESPACIOS = [['compacto', 'Compacto'], ['normal', 'Normal'], ['amplio', 'Amplio']];
   LMA.TITULOS = [['pequeno', 'Pequeño'], ['normal', 'Normal'], ['grande', 'Grande']];
   LMA.ALINEACIONES = [['izquierda', 'Izquierda'], ['centro', 'Centro']];
@@ -160,18 +152,6 @@
     const h = LMA.href(destino, ctx);
     if (!texto || !h) return '';
     return `<a class="${clase}" href="${LMA.esc(h)}"${/^https?:/i.test(h) ? ' target="_blank" rel="noopener"' : ''}>${LMA.esc(texto)}${extra}</a>`;
-  };
-
-  /* ---------- Logo ---------- */
-  LMA.logo = (doc, cual = 'principal') => {
-    const l = (doc.marca.logos || {})[cual] || {};
-    const base = (doc.marca.logos || {}).principal || {};
-    const url = LMA.imagenSegura(l.url || base.url);
-    const alto = +l.alto || 56, movil = +l.altoMovil || 48;
-    const st = `--alto:${alto}px;--alto-movil:${movil}px`;
-    if (url) return `<img class="logo" style="${st}" src="${LMA.esc(url)}" alt="${LMA.esc(doc.marca.nombre)}">`;
-    // Logo provisional mientras se sube el definitivo. Siempre lima y café.
-    return `<svg class="logo" style="${st}" viewBox="0 0 100 100" role="img" aria-label="${LMA.esc(doc.marca.nombre)}"><circle cx="50" cy="50" r="50" fill="#C8D94A"/><g fill="#3B1F16" font-family="'LMA Texto',sans-serif" text-anchor="middle"><text x="42" y="51" font-size="29" font-weight="700">Lee</text><text x="50" y="74" font-size="17" letter-spacing="2.5">ALMA</text></g><path d="M66 22h15a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5h-7l-5 5v-5h-3a5 5 0 0 1-5-5v-8a5 5 0 0 1 5-5z" fill="#3B1F16"/><text x="73.5" y="35.5" font-size="12" font-weight="700" fill="#C8D94A" font-family="'LMA Texto',sans-serif" text-anchor="middle">mi</text></svg>`;
   };
 
   /* ---------- Portadas ----------

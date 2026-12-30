@@ -15,6 +15,7 @@
   };
   L.bloque({
     tipo: 'portada', nombre: 'Módulo principal', que: 'Lo primero que se ve: quiénes son y qué están leyendo.', icono: 'inicio', fondo: 'fondo',
+    colores: [['tarjeta', 'Etiqueta', 'montadas'], ['sobreTarjeta', 'Texto de la etiqueta', 'montadas'], ['sec', 'Estrella', 'montadas'], ['acento', 'Círculo grande', 'montadas'], ['c1', 'Círculo pequeño', 'montadas']],
     variantes: [{ id: 'montadas', nombre: 'Portadas montadas' }, { id: 'centrada', nombre: 'Texto al centro y fila de portadas' }, { id: 'foto', nombre: 'Con una foto' }],
     campos: [
       { id: 'titulo', nombre: 'Titular', tipo: 'texto' }, { id: 'texto', nombre: 'Texto', tipo: 'largo' },

@@ -15,6 +15,9 @@
     pal('bosque', 'Bosque profundo', ['#EFEBE1', '#FBFAF5', '#CFC7B5', '#123B36', '#3E5E59', '#1F5C55', '#EFEBE1', '#C8D94A', '#E8762B', '#B4501A', '#123B36', '#C8D94A']),
     pal('lila', 'Morado y lila', ['#F7F3EC', '#FFFDF8', '#D9CCF0', '#2B1848', '#5C4A78', '#4B2E7A', '#F7F3EC', '#C8D94A', '#E8762B', '#6A3B9C', '#2B1848', '#E4DBF5'])
   ];
+  // La paleta de la marca nueva (marca/paleta-Leemialma.pdf). Se elige en Marca → Paletas.
+  L.PALETA_MARCA = Object.assign(pal('marca-lma', 'Marca Lee mi alma', ['#F6F0E3', '#FFFDF8', '#E2D6C0', '#552C0E', '#7A5238', '#552C0E', '#F6F0E3', '#83C994', '#ECC45D', '#D97861', '#C6ACD8', '#ABD03A']),
+    { muestras: ['#83C994', '#ABD03A', '#552C0E', '#F6F0E3', '#D97861', '#C6ACD8', '#ECC45D'].map((color, i) => ({ id: 'm' + (i + 1), color })) });
 
   L.CLUBES = [
     { id: 'literatura', nombre: 'Literatura', largo: 'Club de literatura', texto: 'Novela, cuento y crónica para conversar sin prisa y sin examen.', modalidad: 'Grupos presenciales y virtuales', color: 'c1', pagina: 'club-literatura', orden: 1, visible: true },
@@ -86,11 +89,12 @@ Vigente desde diciembre de 2026.`;
     ]);
     const oculto = (b) => Object.assign(b, { visible: false });
     return {
-      version: 4,
-      marca: { nombre: 'Lee mi alma', descripcion: 'Comunidad de clubes de lectura en Medellín: literatura, libros en inglés y lecturas ecológicas.', instagram: 'leemialma', whatsapp: '', logos: { principal: { url: '', alto: 60, altoMovil: 48, conNombre: true }, pie: { url: '', alto: 72, altoMovil: 60 }, icono: { url: '' } } },
+      version: 5,
+      marca: { nombre: 'Lee mi alma', descripcion: 'Comunidad de clubes de lectura en Medellín: literatura, libros en inglés y lecturas ecológicas.', instagram: 'leemialma', whatsapp: '', biblioteca: [], icono: L.copiar(L.ICONOS[2]), logos: { principal: { cual: 'completo', cualMovil: '', tinta: 'auto', letras: '', coma: '', modo: 'logo', alto: 60, altoMovil: 48 }, pie: { cual: '', cualMovil: '', tinta: 'auto', letras: '', coma: '', alto: 96, altoMovil: 76 }, icono: { url: '' } } },
       apariencia: { paleta: 'amapola', titulares: 'fraunces', esquinas: 'suaves' },
-      paletas: L.copiar(L.PALETAS),
+      paletas: L.copiar([L.PALETA_MARCA, ...L.PALETAS]),
       menu: {
+        estilo: L.copiar(L.MENU_ESTILO),
         tipo: 'superior', comportamiento: 'fijo', pestanas: true, boton: { texto: 'Haz parte', destino: 'pagina:haz-parte' }, ingresar: { visible: true, texto: 'Ingresar' },
         items: [
           { texto: 'Inicio', destino: 'pagina:inicio', icono: 'inicio', menu: false, pestana: true },

@@ -8,6 +8,7 @@
 
   L.bloque({
     tipo: 'clubes', nombre: 'Tarjetas de clubes', que: 'Cada tarjeta lleva a la página de su club.', icono: 'clubes', fondo: 'fondo',
+    colores: ['clubes', ['tarjeta', 'Tarjetas', 'tapas'], ['sobreTarjeta', 'Texto de las tarjetas', 'tapas'], ['linea', 'Líneas', 'lista']], columnas: 'tapas,cuadernos',
     variantes: [{ id: 'tapas', nombre: 'Tapas de color' }, { id: 'cuadernos', nombre: 'Cuadernos' }, { id: 'lista', nombre: 'Lista' }],
     campos: [{ id: 'titulo', nombre: 'Título', tipo: 'texto' }, { id: 'texto', nombre: 'Texto', tipo: 'largo' }, { id: 'enlace', nombre: 'Texto del enlace', tipo: 'texto' }],
     inicial: { titulo: 'Tres clubes, una misma mesa.', texto: 'Cada club tiene sus grupos, su día y su libro. Puedes estar en uno o en los tres.', enlace: 'Conoce el club' },
@@ -26,6 +27,7 @@
 
   L.bloque({
     tipo: 'club-cabecera', nombre: 'Cabecera de un club', que: 'Abre la página de un club: nombre, de qué se trata y su libro.', icono: 'clubes', fondo: 'fondo',
+    colores: ['clubes', ['icono', 'Ícono']],
     variantes: [{ id: 'color', nombre: 'Con el color del club' }, { id: 'clara', nombre: 'Clara' }],
     campos: [{ id: 'club', nombre: 'Club', tipo: 'club', obligatorio: true }, { id: 'titulo', nombre: 'Título (vacío: el nombre del club)', tipo: 'texto' }, { id: 'texto', nombre: 'Texto (vacío: la descripción del club)', tipo: 'largo' }, { id: 'boton', nombre: 'Botón', tipo: 'texto' }, { id: 'destino', nombre: '¿A dónde lleva?', tipo: 'destino' }, { id: 'whatsapp', nombre: 'Texto del botón de WhatsApp', tipo: 'texto', ayuda: 'Sale solo si hay un número en Marca.' }],
     inicial: { club: '', titulo: '', texto: '', boton: 'Quiero saber más', destino: 'bloque:unete', whatsapp: 'Escríbenos por WhatsApp' },
