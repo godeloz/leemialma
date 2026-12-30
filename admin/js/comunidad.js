@@ -4,7 +4,9 @@
   const cabeza = (t, p, ...mas) => h('header', { class: 'pn-cab' }, h('div', {}, h('h1', {}, t), p && h('p', {}, p)), ...mas);
   const vacio = () => ({ relacion: '', q: '', donde: '', tema: '', correo: '', lista: '' });
   // Lo que se está viendo; al volver a entrar a la sección empieza limpio
-  const V = { pest: 'personas', f: vacio(), sel: new Set(), grupo: null, lista: null, mes: null };
+  const V = { pest: 'personas', f: vacio(), sel: new Set(), grupo: null, lista: null, mes: null, correo: null };
+  // Sin tildes ni signos, para buscar. Igual que texto_llano en la base.
+  const llano = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   let D = null, yo = null, soySuper = false, E, caja, vez = 0;
 
   /* ---------- Meses, siempre como 2027-01-01 ---------- */
@@ -36,10 +38,10 @@
   const CORREO = { '': ['Todas', () => true], si: ['Se le puede escribir', escribible], baja: ['Se dio de baja', (p) => p.estado === 'baja'], falta: ['Falta su autorización', (p) => p.estado === 'activo' && !p.autorizado] };
   // Un filtro guardado es el mismo objeto: así una lista automática siempre dice lo mismo que la tabla
   const filtrar = (f) => {
-    const q = L.slug(f.q || ''), [tipo, id] = (f.donde || '').split(':');
+    const q = llano(f.q), [tipo, id] = (f.donde || '').split(':');
     return D.personas.filter((p) => RELACION[f.relacion || ''][1](p) && CORREO[f.correo || ''][1](p) && (!f.tema || p.temas.includes(f.tema)) && (!f.lista || p.listas.includes(f.lista))
       && (!tipo || (f.relacion === 'antes' ? p.ant : p.vig).some((m) => (tipo === 'grupo' ? m.grupo === id : (D.g.get(m.grupo) || {}).club === id)))
-      && (!q || L.slug(p.nombre + ' ' + p.correo + ' ' + p.celular).includes(q)));
+      && (!q || llano(p.nombre + ' ' + p.correo + ' ' + p.celular).includes(q)));
   };
   const club = (id) => (E.clubes.find((c) => c.id === id) || {}).nombre || id;
   const nGrupo = (id) => { const g = D.g.get(id); return g ? `${club(g.club)} · ${g.nombre}` : 'Grupo borrado'; };
@@ -75,7 +77,7 @@
   const escoger = (candidatas, marcadas) => {
     const ul = h('ul', { class: 'escoge' }), n = h('p', { class: 'ayuda', role: 'status' }); let q = '';
     const pintar = () => {
-      const f = candidatas.filter((p) => !q || L.slug(p.nombre + ' ' + p.correo).includes(L.slug(q))), orden = [...f.filter((p) => marcadas.has(p.id)), ...f.filter((p) => !marcadas.has(p.id))];
+      const f = candidatas.filter((p) => !q || llano(p.nombre + ' ' + p.correo).includes(llano(q))), orden = [...f.filter((p) => marcadas.has(p.id)), ...f.filter((p) => !marcadas.has(p.id))];
       ul.replaceChildren(...orden.slice(0, 60).map((p) => h('li', {}, h('label', {}, h('input', { type: 'checkbox', checked: marcadas.has(p.id), onchange: (e) => { if (e.target.checked) marcadas.add(p.id); else marcadas.delete(p.id); decir(); } }), h('span', {}, p.nombre || p.correo, h('small', {}, p.correo))))), f.length > 60 ? h('li', { class: 'ayuda' }, `Hay ${f.length - 60} más. Busca por nombre o correo.`) : '', f.length ? '' : h('li', { class: 'ayuda' }, 'Nadie coincide. Si es alguien nuevo, primero agrégalo en Personas.'));
     };
     const decir = () => { n.textContent = marcadas.size ? cuantas(marcadas.size) + ' en total' : 'Marca a quienes quieras incluir.'; };
@@ -173,11 +175,11 @@
         h('header', { class: 'fi-cab' }, h('div', {}, h('h2', {}, p.nombre || p.correo), etiquetas(p)), ib('Cerrar', 'cerrar', () => d.close())),
         p.usuario ? h('dl', { class: 'ficha-datos dos-c' }, dato('Correo', p.correo), dato('Celular', p.celular), dato('Dirección', p.direccion), dato('Fecha de nacimiento', fecha(p.nacimiento, true)), dato('Llegó', fecha(p.creado, true)), dato('Última entrada', p.ultima ? fecha(p.ultima, true) : 'No ha entrado'))
           : [h('dl', { class: 'ficha-datos dos-c' }, dato('Correo', p.correo), dato('Llegó', fecha(p.creado, true))), h('div', { class: 'fila dos' }, U.texto('Nombre', p.nombre, (v) => { if (v.trim().length > 1) escribir('nombre', v.trim()); }, { max: 80 }), U.texto('Celular', p.celular, (v) => escribir('celular', v), { tipo: 'tel', max: 24 }))],
-        whatsapp(p) && h('div', {}, whatsapp(p)),
+        h('div', { class: 'fila envuelve' }, bt('Escribirle un correo', 'correo', async () => { await guardarNota(); d.close(); K.escribir([{ t: 'persona', id: p.id }]); }, 'chico'), whatsapp(p)),
         h('section', { class: 'aparte' }, h('div', { class: 'fila entre' }, h('h3', {}, 'Matrículas'), bt('Matricular', 'mas', () => matricular({ ids: [p.id], despues: pintar }), 'chico')),
           mats.length ? h('ul', { class: 'renglones' }, mats.map((m) => h('li', {}, h('span', {}, nGrupo(m.grupo), h('small', {}, `${nMes(m.mes)} · ${PAGO.find(([v]) => v === m.pago)[1]}`)), ib(`Quitar la matrícula de ${nMes(m.mes)}`, 'basura', async () => { if (await U.confirmar('¿Quitar esta matrícula?', `${p.nombre} sale de ${nGrupo(m.grupo)} en ${nMes(m.mes)}.`, 'Quitar')) hacer(() => L.adm.quitar('matriculas', { id: m.id })); })))) : h('p', { class: 'ayuda' }, 'No ha estado en ningún grupo.')),
-        h('section', { class: 'aparte' }, h('h3', {}, 'Correos'), h('p', {}, p.estado === 'baja' ? (p.baja_por === 'equipo' ? 'El equipo la dio de baja. No recibe correos de la comunidad.' : 'Pidió no recibir correos. Solo ella puede volver a activarlos, desde el sitio.') : p.autorizado ? 'Recibe los correos de la comunidad.' : 'Todavía no autoriza el uso de sus datos: no le llegan los correos de la comunidad.' + (p.usuario ? ' El sitio se lo pide cuando entre.' : '')),
-          p.temas.length > 0 && h('p', { class: 'ayuda' }, 'Le gusta: ' + p.temas.join(', ')),
+        h('section', { class: 'aparte' }, h('h3', {}, 'Correos'), h('p', {}, p.estado === 'baja' ? (p.baja_por === 'equipo' ? 'El equipo la dio de baja. No recibe noticias.' : 'Pidió no recibir noticias. Solo ella puede volver a activarlas, desde el sitio.') : p.autorizado ? 'Recibe las noticias de la comunidad.' : 'Todavía no autoriza el uso de sus datos: no le llegan los correos de la comunidad.' + (p.usuario ? ' El sitio se lo pide cuando entre.' : '')),
+          recibidos(p), p.temas.length > 0 && h('p', { class: 'ayuda' }, 'Le gusta: ' + p.temas.join(', ')),
           p.estado === 'activo' ? h('div', {}, bt('Dar de baja', null, () => hacer(() => L.adm.contacto(p.id, { estado: 'baja' })), 'chico')) : p.baja_por === 'equipo' && h('div', {}, bt('Reactivar', null, () => hacer(() => L.adm.contacto(p.id, { estado: 'activo' })), 'chico')),
           fijas.length > 0 && h('fieldset', { class: 'campo' }, h('legend', {}, 'Está en estas listas'), h('div', { class: 'seg' }, fijas.map((l) => h('label', {}, h('input', { type: 'checkbox', checked: p.listas.includes(l.id), onchange: (e) => { const si = e.target.checked; hacer(() => (si ? L.adm.rpc('lista_agregar', { p_lista: l.id, p_contactos: [p.id] }) : L.adm.quitar('lista_personas', { lista: l.id, contacto: p.id }))); } }), h('span', {}, l.nombre)))))),
         h('section', { class: 'aparte' }, h('h3', {}, 'Cuenta'),
@@ -193,6 +195,10 @@
     };
     pintar();
   };
+  // Se pide aparte, para que la ficha abra de una
+  const recibidos = (p) => {
+    const c = h('div', {}); L.adm.rpc('correos_de', { p_contacto: p.id }).then((r) => c.replaceChildren(...[r.avisos === false && h('p', { class: 'ayuda' }, 'Tampoco quiere los avisos de su club.'), r.correos.length > 0 && h('details', {}, h('summary', {}, `Ha recibido ${r.correos.length === 1 ? '1 correo' : r.correos.length + ' correos'}`), h('ul', { class: 'renglones' }, r.correos.slice(0, 30).map((x) => h('li', {}, h('span', {}, x.asunto, h('small', {}, fecha(x.momento)))))))].filter(Boolean))).catch(() => {}); return c;
+  };
   const persona = (p) => h('button', { type: 'button', class: 'nom', onclick: () => ficha(p.id) }, p.nombre || p.correo);
 
   /* ---------- Pestaña: Personas ---------- */
@@ -206,7 +212,7 @@
       const ps = filtrar(f), todas = ps.length > 0 && ps.every((p) => V.sel.has(p.id)), hay = ['q', 'donde', 'tema', 'correo', 'lista', 'relacion'].some((k) => f[k]);
       chips.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.r === f.relacion)));
       const elegidas = () => D.personas.filter((p) => V.sel.has(p.id)), n = V.sel.size; barra.classList.toggle('on', n > 0);
-      barra.replaceChildren(...(n ? [h('b', {}, n === 1 ? '1 seleccionada' : `${n} seleccionadas`), bt('Agregar a una lista', null, () => aLista(elegidas()), 'chico'), bt('Matricular', null, () => matricular({ ids: [...V.sel] }), 'chico'), bt('Descargar CSV', null, () => csvPersonas('comunidad', elegidas()), 'chico'), bt('Quitar selección', null, () => { V.sel.clear(); pintar(); }, 'chico plano')]
+      barra.replaceChildren(...(n ? [h('b', {}, n === 1 ? '1 seleccionada' : `${n} seleccionadas`), bt('Agregar a una lista', null, () => aLista(elegidas()), 'chico'), bt('Escribirles', null, () => K.escribir([...V.sel].map((id) => ({ t: 'persona', id }))), 'chico'), bt('Matricular', null, () => matricular({ ids: [...V.sel] }), 'chico'), bt('Descargar CSV', null, () => csvPersonas('comunidad', elegidas()), 'chico'), bt('Quitar selección', null, () => { V.sel.clear(); pintar(); }, 'chico plano')]
         : [h('span', {}, cuantas(ps.length)), hay && bt('Quitar filtros', null, () => { V.f = vacio(); V.sel.clear(); dibujar(); }, 'chico plano'), h('span', { class: 'crece' }), hay && bt('Guardar como lista automática', null, () => { let nombre = ''; formulario('Lista automática', [h('p', {}, enPalabras(f) + '.'), h('p', { class: 'ayuda' }, 'Se actualiza sola: entra quien empiece a cumplir el filtro y sale quien deje de cumplirlo.'), U.texto('Nombre', '', (v) => { nombre = v; }, { max: 80 })], 'Guardar', async () => { await nuevaLista(nombre, Object.assign({}, f)); U.aviso('Lista guardada.'); await cargar(); }); }, 'chico'), bt('Descargar CSV', 'descarga', () => csvPersonas('comunidad', ps), 'chico')]).filter(Boolean));
       const marcar = (p) => h('input', { type: 'checkbox', 'aria-label': 'Seleccionar a ' + (p.nombre || p.correo), checked: V.sel.has(p.id), onchange: (e) => { if (e.target.checked) V.sel.add(p.id); else V.sel.delete(p.id); pintar(); const x = tabla.querySelector(`[data-p="${p.id}"] input`); if (x) x.focus(); } });
       tabla.replaceChildren(ps.length ? h('table', { class: 't-per' }, h('thead', {}, h('tr', {}, h('th', { class: 'ck' }, h('input', { type: 'checkbox', 'aria-label': `Seleccionar las ${ps.length}`, checked: todas, onchange: (e) => { ps.forEach((p) => (e.target.checked ? V.sel.add(p.id) : V.sel.delete(p.id))); pintar(); } })), ['Nombre', 'Quién es', 'Grupos', 'Se le puede escribir', 'Llegó'].map((t) => h('th', { scope: 'col' }, t)))),
@@ -254,7 +260,7 @@
     return [h('div', { class: 'volver' }, bt('Todos los grupos', 'chevIzq', () => { V.grupo = null; dibujar(); }, 'plano')),
       h('header', { class: 'pn-cab' }, h('div', {}, h('h2', { class: 'tit-g' }, `${club(g.club)} · ${g.nombre}`), h('p', {}, cuando(g) || 'Sin horario', !g.activo && ' · Apagado')), h('div', { class: 'fila' }, bt('Editar', null, () => editarGrupo(g), 'chico'), !D.matriculas.some((m) => m.grupo === g.id) && ib('Borrar el grupo', 'basura', async () => { if (await U.confirmar('¿Borrar este grupo?', 'No tiene matrículas. No se puede deshacer.', 'Borrar') && await intentar(() => L.adm.quitar('grupos', { id: g.id }))) { V.grupo = null; await cargar(); } }))),
       h('div', { class: 'fila entre centro envuelve' }, navMes(), h('div', { class: 'fila envuelve' }, ms.length > 0 && bt('Descargar CSV', 'descarga', () => csv(`${g.nombre}-${V.mes.slice(0, 7)}`, [['Nombre', 'Correo', 'Celular', 'Pago', 'Medio', 'Valor'], ...ms.map(([m, p]) => [p.nombre, p.correo, p.celular, PAGO.find(([v]) => v === m.pago)[1], m.medio, m.valor])]), 'chico'),
-        ms.length > 0 && g.activo && bt(`Renovar para ${nMes(sig).split(' ')[0]}`, null, () => { const ya = new Set(D.matriculas.filter((m) => m.grupo === g.id && m.mes === sig).map((m) => m.contacto)), c = ms.map(([, p]) => p).filter((p) => !ya.has(p.id)); if (!c.length) return U.aviso(`Todas ya están en ${nMes(sig)}.`); matricular({ titulo: `Renovar para ${nMes(sig)}`, grupo: g.id, mes: sig, elegir: c, ids: c.map((p) => p.id), nota: 'Desmarca a quienes no siguen.', despues: () => { V.mes = sig; dibujar(); } }); }, 'chico'),
+        ms.length > 0 && bt('Escribirles', 'correo', () => K.escribir([{ t: 'filtro', f: { donde: 'grupo:' + g.id } }], 'avisos'), 'chico'), ms.length > 0 && g.activo && bt(`Renovar para ${nMes(sig).split(' ')[0]}`, null, () => { const ya = new Set(D.matriculas.filter((m) => m.grupo === g.id && m.mes === sig).map((m) => m.contacto)), c = ms.map(([, p]) => p).filter((p) => !ya.has(p.id)); if (!c.length) return U.aviso(`Todas ya están en ${nMes(sig)}.`); matricular({ titulo: `Renovar para ${nMes(sig)}`, grupo: g.id, mes: sig, elegir: c, ids: c.map((p) => p.id), nota: 'Desmarca a quienes no siguen.', despues: () => { V.mes = sig; dibujar(); } }); }, 'chico'),
         g.activo && bt('Matricular', 'mas', () => matricular({ grupo: g.id, mes: V.mes, elegir: D.personas.filter((p) => !estan.has(p.id)) }), 'chico fuerte'))),
       ms.length ? h('p', {}, h('b', {}, g.cupo ? `${ms.length} de ${g.cupo} cupos` : cuantas(ms.length)), g.cupo && ms.length > g.cupo ? h('span', { class: 'ojo' }, ' · Se pasó del cupo') : '', d ? ` · ${d} sin pagar` : ' · Nadie debe', total ? ` · Recibido: ${pesos(total)}` : '') : '',
       ms.length ? h('div', { class: 'tabla-c' }, h('table', { class: 't-mat' }, h('thead', {}, h('tr', {}, ['Nombre', 'Celular', 'Pago', 'Medio', 'Valor', ''].map((t) => h('th', { scope: 'col' }, t)))), h('tbody', {}, ms.map(([m, p]) => h('tr', {}, h('td', {}, persona(p), h('small', {}, p.correo)), h('td', {}, p.celular || '—'),
@@ -273,16 +279,18 @@
     const ps = deLista(l), n = ps.filter(escribible).length, fija = l.tipo === 'fija';
     return [h('div', { class: 'volver' }, bt('Todas las listas', 'chevIzq', () => { V.lista = null; dibujar(); }, 'plano')),
       h('header', { class: 'pn-cab' }, h('div', {}, h('h2', { class: 'tit-g' }, l.nombre), h('p', {}, fija ? 'Lista fija' : 'Automática: ' + enPalabras(l.filtro))), h('div', { class: 'fila' }, bt('Cambiar nombre', null, () => { let v = l.nombre; formulario('Cambiar el nombre', U.texto('Nombre', v, (x) => { v = x; }, { max: 80 }), 'Guardar', async () => { if (!v.trim()) throw new Error('Escribe el nombre.'); await L.adm.poner('listas', { id: l.id, nombre: v.trim(), tipo: l.tipo, filtro: l.filtro }); await cargar(); }); }, 'chico'), ib('Borrar la lista', 'basura', async () => { if (await U.confirmar('¿Borrar esta lista?', 'Las personas siguen en la comunidad.', 'Borrar') && await intentar(() => L.adm.quitar('listas', { id: l.id }))) { V.lista = null; if (V.f.lista === l.id) V.f.lista = ''; await cargar(); } }))),
-      h('div', { class: 'fila entre centro envuelve' }, h('p', {}, h('b', {}, cuantas(ps.length)), ps.length ? ` · Se le puede escribir a ${n}` : ''), h('div', { class: 'fila envuelve' }, ps.length > 0 && bt('Descargar CSV', 'descarga', () => csvPersonas(l.nombre, ps), 'chico'), ps.length > 1 && bt('Repartir en tandas', null, () => aLista(ps, 'tandas', l.nombre.slice(0, 60)), 'chico'),
+      h('div', { class: 'fila entre centro envuelve' }, h('p', {}, h('b', {}, cuantas(ps.length)), ps.length ? ` · Se le puede escribir a ${n}` : ''), h('div', { class: 'fila envuelve' }, ps.length > 0 && bt('Descargar CSV', 'descarga', () => csvPersonas(l.nombre, ps), 'chico'), ps.length > 0 && bt('Escribirles', 'correo', () => K.escribir([{ t: 'lista', id: l.id }]), 'chico'), ps.length > 1 && bt('Repartir en tandas', null, () => aLista(ps, 'tandas', l.nombre.slice(0, 60)), 'chico'),
         fija ? bt('Agregar personas', 'mas', () => { const m = new Set(), ya = new Set(l.personas); formulario('Agregar a la lista', escoger(D.personas.filter((p) => !ya.has(p.id)), m), 'Agregar', async () => { if (!m.size) throw new Error('Marca por lo menos a una persona.'); await L.adm.rpc('lista_agregar', { p_lista: l.id, p_contactos: [...m] }); await cargar(); }, 'medio-d'); }, 'chico fuerte') : bt('Ver en Personas', null, () => { V.f = Object.assign(vacio(), l.filtro); V.sel.clear(); V.pest = 'personas'; dibujar(); }, 'chico'))),
       ps.length ? h('div', { class: 'tabla-c' }, h('table', { class: 't-lis' }, h('thead', {}, h('tr', {}, ['Nombre', 'Quién es', 'Se le puede escribir', ''].map((t) => h('th', { scope: 'col' }, t)))), h('tbody', {}, ps.slice(0, 300).map((p) => h('tr', {}, h('td', {}, persona(p), h('small', {}, p.correo)), h('td', {}, etiquetas(p)), h('td', { class: escribible(p) ? '' : 'ojo' }, estadoCorreo(p)), h('td', {}, fija && ib(`Quitar a ${p.nombre} de la lista`, 'cerrar', async () => { if (await intentar(() => L.adm.quitar('lista_personas', { lista: l.id, contacto: p.id }))) cargar(); }))))))) : h('p', { class: 'nada' }, fija ? 'La lista está vacía.' : 'Nadie cumple este filtro por ahora.'), ps.length > 300 && h('p', { class: 'ayuda' }, `Se ven 300 de ${ps.length}.`)];
   };
 
   /* ---------- Armado ---------- */
   const PEST = { personas: ['Personas', personas], grupos: ['Clubes y grupos', grupos], listas: ['Listas', listas] };
+  // Lo que usa mensajes.js, que agrega su propia pestaña
+  const K = (L.comunidad = { V, get D() { return D; }, get E() { return E; }, enPalabras, filtrar, formulario, intentar, cuantas, dibujar: () => dibujar(), salir: async () => true, olvidar() {}, pestana(k, t, fn, salir, olvidar) { PEST[k] = [t, fn]; K.salir = salir; K.olvidar = olvidar; } });
   const dibujar = () => {
     if (!caja || !D) return;
-    caja.replaceChildren(h('div', { class: 'pest', role: 'tablist' }, Object.entries(PEST).map(([k, [t]]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(V.pest === k), onclick: () => { V.pest = k; V.grupo = V.lista = null; dibujar(); } }, t))), h('div', { class: 'cuerpo com', role: 'tabpanel' }, ...PEST[V.pest][1]().flat(2).filter(Boolean)));
+    caja.replaceChildren(h('div', { class: 'pest', role: 'tablist' }, Object.entries(PEST).map(([k, [t]]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(V.pest === k), onclick: async () => { if (!await K.salir()) return; V.pest = k; V.grupo = V.lista = V.correo = null; dibujar(); } }, t))), h('div', { class: 'cuerpo com', role: 'tabpanel' }, ...PEST[V.pest][1]().flat(2).filter(Boolean)));
   };
   const cargar = async () => {
     const n = ++vez; let d, s; [d, s] = await Promise.all([L.adm.comunidad(), L.adm.sesion()]); if (n !== vez) return;
@@ -290,7 +298,7 @@
     V.sel.forEach((id) => { if (!D.por.has(id)) V.sel.delete(id); }); dibujar();
   };
   S.comunidad.dibujar = (e) => {
-    E = e; Object.assign(V, { f: vacio(), pest: 'personas', grupo: null, lista: null, mes: hoyMes() }); V.sel.clear(); caja = h('div', { class: 'cuerpo' }, h('p', { class: 'ayuda' }, 'Cargando la comunidad…')); const mia = caja; D = null;
+    E = e; Object.assign(V, { f: vacio(), pest: 'personas', grupo: null, lista: null, correo: null, mes: hoyMes() }); K.salir(); K.olvidar(); V.sel.clear(); caja = h('div', { class: 'cuerpo' }, h('p', { class: 'ayuda' }, 'Cargando la comunidad…')); const mia = caja; D = null;
     cargar().catch((x) => { if (caja === mia) mia.replaceChildren(h('p', { class: 'avisos' }, x.message)); });
     return [cabeza('Comunidad', 'Todas las personas de Lee mi alma: quienes tienen cuenta, quienes están en un club y quienes solo reciben noticias.', bt('Agregar persona', 'mas', () => D && agregar(), 'fuerte')), caja];
   };

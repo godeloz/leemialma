@@ -44,7 +44,7 @@
     };
     entrada.addEventListener('change', async () => {
       const f = entrada.files[0]; entrada.value = ''; if (!f) return; pintar(valor, true);
-      try { valor = await L.adm.subir(f, o.carpeta || 'fotos', o.maximo); fn(valor); } catch (e) { U.aviso(e.message, true); }
+      try { valor = await L.adm.subir(f, o.carpeta || 'fotos', o.maximo, o.formato); fn(valor); } catch (e) { U.aviso(e.message, true); }
       pintar(valor);
     });
     pintar(valor);

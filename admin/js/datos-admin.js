@@ -40,17 +40,26 @@
       return bien(r);
     },
     rpc: async (nombre, datos) => bien(await sb.rpc(nombre, datos)),
+    async correos() {
+      const r = await sb.rpc('correos_equipo');
+      if (r.error && (r.error.code === 'PGRST202' || r.error.code === '42883')) throw new Error('Falta correr 11-correos.sql en Supabase. Los pasos están en GUIA-CORREOS.md.');
+      return bien(r);
+    },
+    correoHtml: async (id) => bien(await sb.from('correos').select('html').eq('id', id).single()).html,
+    correoAjustes: async (a) => bien(await sb.from('correo_ajustes').update(a).eq('id', 1)),
+    correo: (accion, datos) => L.adm.funcion('correos', accion, datos, 'GUIA-CORREOS.md'),
     matricula: async (id, cambios) => bien(await sb.from('matriculas').update(cambios).eq('id', id)),
     cuentas: async () => {
       const r = await sb.rpc('listar_personas');
       if (r.error && r.error.code === 'PGRST202') throw new Error('Falta correr 06-datos-y-superadmin.sql en Supabase.');
       return bien(r);
     },
-    async cuenta(accion, datos) {
-      const r = await sb.functions.invoke('cuentas', { body: Object.assign({ accion }, datos) });
+    cuenta: (accion, datos) => L.adm.funcion('cuentas', accion, datos, 'GUIA-CUENTAS.md'),
+    async funcion(nombre, accion, datos, guia) {
+      const r = await sb.functions.invoke(nombre, { body: Object.assign({ accion }, datos) });
       if (!r.error) return r.data;
       const j = r.error.context && r.error.context.json ? await r.error.context.json().catch(() => null) : null;
-      throw new Error((j && j.error) || 'No encontramos la función «cuentas» en Supabase. Los pasos están en GUIA-CUENTAS.md.');
+      throw new Error((j && j.error) || `No encontramos la función «${nombre}» en Supabase. Los pasos están en ${guia}.`);
     },
     tablero: async (id) => bien(await sb.rpc('encuesta_tablero', { p_encuesta: id })),
     // Busca portadas en Open Library, una base libre. Devuelve hasta 8.
@@ -69,17 +78,18 @@
     contacto: async (id, cambios) => bien(await sb.from('contactos').update(cambios).eq('id', id)),
 
     /* Imágenes: SVG tal cual; las demás se reducen y pasan a WebP para que el sitio cargue rápido. */
-    async subir(archivo, carpeta, maximo = 1600) {
+    async subir(archivo, carpeta, maximo = 1600, formato = 'image/webp') {
+      if (formato !== 'image/webp' && archivo.type === 'image/svg+xml') throw new Error('En los correos usa una foto JPG o PNG: los SVG no se ven.');
       if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(archivo.type)) throw new Error('Usa una imagen SVG, PNG, JPG o WebP. Las fotos HEIC del iPhone hay que pasarlas antes a JPG.');
       let cuerpo = archivo, ext = 'svg', tipo = archivo.type;
       if (archivo.type !== 'image/svg+xml') {
         const bm = await createImageBitmap(archivo).catch(() => { throw new Error('No pudimos leer esa imagen.'); });
         const k = Math.min(1, maximo / Math.max(bm.width, bm.height)), cv = document.createElement('canvas');
         cv.width = Math.max(1, Math.round(bm.width * k)); cv.height = Math.max(1, Math.round(bm.height * k));
-        const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(bm, 0, 0, cv.width, cv.height);
-        cuerpo = await new Promise((si) => cv.toBlob(si, 'image/webp', 0.86));
+        const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high'; if (formato === 'image/jpeg') { x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); } x.drawImage(bm, 0, 0, cv.width, cv.height);
+        cuerpo = await new Promise((si) => cv.toBlob(si, formato, 0.86));
         if (!cuerpo) throw new Error('El navegador no pudo preparar la imagen.');
-        tipo = cuerpo.type; ext = tipo === 'image/webp' ? 'webp' : 'png';
+        tipo = cuerpo.type; ext = tipo === 'image/webp' ? 'webp' : tipo === 'image/jpeg' ? 'jpg' : 'png';
       }
       if (cuerpo.size > 5 * 1024 * 1024) throw new Error('La imagen pesa más de 5 MB.');
       const ruta = `${carpeta}/${Date.now().toString(36)}-${L.id('img').slice(4)}.${ext}`;

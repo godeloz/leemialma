@@ -55,23 +55,24 @@
     const b = document.body; b.dataset.menu = doc.menu.tipo; b.dataset.barra = doc.menu.comportamiento; b.classList.toggle('en-encuesta', !!enc); if (!enc) L.encuesta.cerrar();
     const cab = $('#menu'); cab.innerHTML = htmlMenu(); pintarPestanas();
     const main = $('#contenido');
-    const cuenta = r.slug === 'ingresar';
-    main.innerHTML = enc ? '' : cuenta ? L.cuenta.dibujar(ctx, r.ancla) : pagina ? pagina.bloques.map(htmlBloque).join('') : `<section class="bloque fondo-fondo esp-amplio ali-centro"><div class="dentro"><h1 class="t-seccion">Esta página no existe.</h1><p class="entrada">Puede que haya cambiado de lugar.</p><div class="acciones"><a class="boton" href="#/">Volver al inicio</a></div></div></section>`;
+    const cuenta = r.slug === 'ingresar', correos = r.slug === 'correos';
+    main.innerHTML = enc ? '' : cuenta ? L.cuenta.dibujar(ctx, r.ancla) : correos ? L.correos.dibujar() : pagina ? pagina.bloques.map(htmlBloque).join('') : `<section class="bloque fondo-fondo esp-amplio ali-centro"><div class="dentro"><h1 class="t-seccion">Esta página no existe.</h1><p class="entrada">Puede que haya cambiado de lugar.</p><div class="acciones"><a class="boton" href="#/">Volver al inicio</a></div></div></section>`;
     $('#pie').innerHTML = htmlBloque(doc.pie);
     if (cuenta) L.cuenta.activar(main, (foco) => {
       // Quien venía de una encuesta vuelve a ella con su cuenta lista
       const yo = L.cuenta.yo(), a = yo && !yo.nueva && !yo.pendiente && !yo.autorizar ? L.encuesta.volver() : ''; if (a) { location.hash = a; return; }
       pintar(false); if (foco) main.focus();
     });
+    if (correos) L.correos.activar(main, r.ancla);
     // El primer bloque da el título de la página si no lo trae
     if (!$('h1', main)) { const h = $('h2', main); if (h) { const h1 = document.createElement('h1'); h1.className = h.className; h1.innerHTML = h.innerHTML; h.replaceWith(h1); } }
     [...(pagina ? pagina.bloques : []), doc.pie].forEach((x) => { const def = L.bloques[x.tipo], el = $(`[data-id="${CSS.escape(x.id)}"]`); if (el && def.activar) def.activar(el, x, ctx); });
-    document.title = enc ? `${enc.titulo} · ${doc.marca.nombre}` : cuenta ? `Ingresar · ${doc.marca.nombre}` : !pagina || pagina.slug === 'inicio' ? `${doc.marca.nombre} · Clubes de lectura en Medellín` : `${pagina.titulo} · ${doc.marca.nombre}`;
+    document.title = enc ? `${enc.titulo} · ${doc.marca.nombre}` : cuenta ? `Ingresar · ${doc.marca.nombre}` : correos ? `Qué correos recibo · ${doc.marca.nombre}` : !pagina || pagina.slug === 'inicio' ? `${doc.marca.nombre} · Clubes de lectura en Medellín` : `${pagina.titulo} · ${doc.marca.nombre}`;
     const ico = L.imagenSegura(doc.marca.logos.icono && doc.marca.logos.icono.url); if (ico) $$('link[rel~=icon],link[rel=apple-touch-icon]').forEach((l) => { l.href = ico; });
     activarMenu();
     raiz.classList.add('listo');
     if (enc) L.encuesta.abrir(main, ctx, enc, r.sub);
-    if (ir) mover(cuenta || enc ? '' : r.ancla);
+    if (ir) mover(cuenta || correos || enc ? '' : r.ancla);
   }
   const mover = (ancla) => {
     const el = ancla && $(`#contenido [data-tipo="${CSS.escape(ancla)}"]`);
@@ -135,6 +136,7 @@
       if (!primera && ruta().slug === 'ingresar' && (L.cuenta.yo() || $$('.in-caja input').some((i) => (i.type === 'checkbox' ? i.checked : i.value)))) { D = d; return; }
       // Quien está votando sigue en lo suyo, salvo que el equipo haya cambiado la encuesta
       if (!primera && ruta().slug === 'encuesta' && L.encuesta.buscar(d.encuestas, ruta().ancla) && (JSON.stringify(L.encuesta.buscar(D.encuestas, ruta().ancla)) === JSON.stringify(L.encuesta.buscar(d.encuestas, ruta().ancla)) || $$('.eq-f input').some((i) => (/checkbox|radio/.test(i.type) ? i.checked : i.value)))) { D = d; return; }
+      if (!primera && ruta().slug === 'correos') { D = d; return; }
       if (!primera && $('.un-f form') && $$('.un-f input').some((i) => (i.type === 'checkbox' ? i.checked : i.value))) return;
       D = d; pintar(primera && !!ruta().ancla); if (!vista) L.encuesta.pendientes(d.encuestas); primera = false;
     });
