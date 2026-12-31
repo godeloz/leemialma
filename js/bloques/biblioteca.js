@@ -6,7 +6,7 @@
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   const VISTAS = [['cuadricula', 'Cuadrícula', 'rejilla'], ['lista', 'Lista', 'lista'], ['estante', 'Estante', 'album'], ['linea', 'Línea de tiempo', 'linea']];
   const EXT = { corto: ['algo corto', 'Corto: menos de 160 páginas', (n) => n < 160], medio: ['algo mediano', 'Mediano: de 160 a 320', (n) => n >= 160 && n <= 320], largo: ['algo largo', 'Largo: más de 320', (n) => n > 320] };
-  const ORDENES = [['', 'Como los leímos'], ['titulo', 'Título'], ['autor', 'Autor'], ['corto', 'Más cortos'], ['pais', 'País']];
+  const ORDENES = [['', 'Como los leímos'], ['titulo', 'Título'], ['autor', 'Autor'], ['corto', 'Más cortos'], ['pais', 'País'], ['mejor', 'Mejor calificados']];
   const CLAVES = ['ext', 'genero', 'tema', 'club', 'pais', 'anio', 'q', 'orden'], K = 'lma:biblioteca-vista';
   const llano = (t) => L.slug(t).replace(/-/g, ' '), bajo = (t) => t.charAt(0).toLowerCase() + t.slice(1), n1 = (n, uno, dos) => `${n} ${n === 1 ? uno : dos}`;
   const chico = () => matchMedia('(max-width:700px)').matches;
@@ -54,9 +54,10 @@
     return !si('q') || llano(l.titulo + ' ' + l.autor).includes(llano(s.q));
   };
   const hayFiltros = (s) => CLAVES.concat('estante').some((k) => s[k]);
-  const ordenar = (lista, s) => {
+  const ordenar = (lista, s, ctx) => {
+    const pr = (l) => ((ctx.promedios || {})[l.id] || [0])[0];
     const t = (k) => (a, b) => (a[k] || 'zzz').localeCompare(b[k] || 'zzz', 'es');
-    const f = { titulo: t('titulo'), autor: t('autor'), corto: (a, b) => (a.paginas || 1e5) - (b.paginas || 1e5), pais: (a, b) => t('pais')(a, b) || t('titulo')(a, b) }[s.orden];
+    const f = { titulo: t('titulo'), autor: t('autor'), corto: (a, b) => (a.paginas || 1e5) - (b.paginas || 1e5), pais: (a, b) => t('pais')(a, b) || t('titulo')(a, b), mejor: (a, b) => pr(b) - pr(a) }[s.orden];
     return f ? [...lista].sort(f) : lista;
   };
 
@@ -69,8 +70,10 @@
   const tono = (l) => { let n = 0; for (const ch of String(l.id)) n = (n * 31 + ch.charCodeAt(0)) >>> 0; const a = l.arte || {}; return { t: L.tonosPortada[(a.tono == null ? n : a.tono) % L.tonosPortada.length], n }; };
   const lomo = (l, k = 1) => { const { t, n } = tono(l), w = Math.max(l.titulo.length > 26 ? 50 : 34, Math.min(66, 24 + Math.round((l.paginas || 220) / 12))); return { t, w: Math.round(w * k), h: Math.round((196 + (n % 5) * 13) * k) }; };
 
-  const cuadricula = (ctx, lista) => `<ul class="bi-cu">${lista.map((l) => `<li>${enlace(ctx, l, L.portada(l), 'bi-tapa')}<p class="t-libro">${e(l.titulo)}</p><p class="nota">${e(l.autor)}</p><p class="bi-cl">${l.clubes.map(punto).join('')}</p>${nota(l) ? `<p class="bi-n">${nota(l)}</p>` : ''}</li>`).join('')}</ul>`;
-  const enLista = (ctx, lista) => `<ul class="bi-li">${lista.map((l) => `<li>${enlace(ctx, l, L.portada(l), 'bi-tapa', ' tabindex="-1"')}<div class="bi-li-a"><p>${enlace(ctx, l, e(l.titulo), 't-libro')}</p><p class="nota">${e(l.autor)}</p><p class="bi-cl">${l.clubes.map(punto).join('')}</p>${nota(l) ? `<p class="bi-n">${nota(l)}</p>` : ''}</div><div class="bi-li-b"><p>${L.linea(frase1(l.sinopsis))}</p><p class="nota">${e(datos(ctx, l))}</p></div></li>`).join('')}</ul>`;
+  // Con Mis libros encendido, cada libro trae «Quiero leer» y su promedio
+  const mio = (ctx) => !!L.mis && !ctx.vista && L.mis.hay(ctx);
+  const cuadricula = (ctx, lista) => `<ul class="bi-cu">${lista.map((l) => `<li>${enlace(ctx, l, L.portada(l), 'bi-tapa')}<div class="${mio(ctx) ? 'bi-dos' : ''}"><div><p class="t-libro">${e(l.titulo)}</p><p class="nota">${e(l.autor)}</p><p class="bi-cl">${l.clubes.map(punto).join('')}</p>${mio(ctx) ? L.mis.promedio(ctx, l) : ''}${nota(l) ? `<p class="bi-n">${nota(l)}</p>` : ''}</div>${mio(ctx) ? L.mis.boton(l) : ''}</div></li>`).join('')}</ul>`;
+  const enLista = (ctx, lista) => `<ul class="bi-li${mio(ctx) ? ' con-mio' : ''}">${lista.map((l) => `<li>${enlace(ctx, l, L.portada(l), 'bi-tapa', ' tabindex="-1"')}<div class="bi-li-a"><p>${enlace(ctx, l, e(l.titulo), 't-libro')}</p><p class="nota">${e(l.autor)}</p><p class="bi-cl">${l.clubes.map(punto).join('')}</p>${nota(l) ? `<p class="bi-n">${nota(l)}</p>` : ''}</div><div class="bi-li-b"><p>${L.linea(frase1(l.sinopsis))}</p><p class="nota">${e(datos(ctx, l))}</p>${mio(ctx) ? L.mis.promedio(ctx, l) : ''}</div>${mio(ctx) ? L.mis.boton(l) : ''}</li>`).join('')}</ul>`;
   const enEstante = (ctx, lista) => `<div class="bi-es">${lista.map((l) => { const x = lomo(l); return enlace(ctx, l, `<span style="width:${x.w}px;height:${x.h}px;background:${x.t[0]};color:${x.t[1]};border-color:${x.t[2]}"><b>${e(l.titulo)}</b></span>`, 'bi-lomo', ` title="${e(l.titulo)}, ${e(l.autor)}"`); }).join('')}</div>`;
   const enLinea = (ctx, lista, s) => {
     const g = {}, con = new Set();
@@ -87,7 +90,7 @@
     const cual = [guardada, c.vista, 'cuadricula'].find((k) => vistas.some(([v]) => v === k)) || (vistas[0] || VISTAS[0])[0];
     // Una categoría u otro filtro que ya no existe no deja la página vacía
     if (s.genero && !cats(ctx, 'genero').some((x) => x.id === s.genero)) s.genero = ''; if (s.tema && !cats(ctx, 'tema').some((x) => x.id === s.tema)) s.tema = ''; if (s.club && !ctx.clubes.some((x) => x.id === s.club)) s.club = ''; if (s.estante && !(ctx.estantes || []).some((x) => x.id === s.estante)) s.estante = '';
-    return { todo, s, vistas, cual, lista: ordenar(todo.filter((l) => pasa(ctx, l, s)), s) };
+    return { todo, s, vistas, cual, lista: ordenar(todo.filter((l) => pasa(ctx, l, s)), s, ctx) };
   };
   const zonas = {
     frase(b, ctx, a, panel) {
@@ -116,7 +119,7 @@
     ajustes(b, ctx, a) {
       const s = a.s, paises = [...new Set(a.todo.filter((l) => pasa(ctx, l, s, 'pais')).map((l) => l.pais).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'es')), anios = [...new Set(a.todo.flatMap((l) => l.lecturas.map((x) => (x.mes || '').slice(0, 4))).filter(Boolean))].sort().reverse();
       const sel = (k, t, op) => `<label>${t}<select data-k="s-${k}" data-sel="${k}">${op.map(([v, n]) => `<option value="${e(v)}"${s[k] === v ? ' selected' : ''}>${e(n)}</option>`).join('')}</select></label>`;
-      return `${hayFiltros(s) ? '<button type="button" class="enlace bi-quitar" data-k="quitar" data-quitar>Quitar filtros</button>' : ''}${paises.length > 1 || s.pais ? sel('pais', 'País', [['', 'Todos'], ...paises.map((x) => [x, x])]) : ''}${anios.length ? sel('anio', 'Año', [['', 'Todos'], ...anios.map((x) => [x, x])]) : ''}${sel('orden', 'Orden', ORDENES)}`;
+      return `${hayFiltros(s) ? '<button type="button" class="enlace bi-quitar" data-k="quitar" data-quitar>Quitar filtros</button>' : ''}${paises.length > 1 || s.pais ? sel('pais', 'País', [['', 'Todos'], ...paises.map((x) => [x, x])]) : ''}${anios.length ? sel('anio', 'Año', [['', 'Todos'], ...anios.map((x) => [x, x])]) : ''}${sel('orden', 'Orden', ORDENES.filter(([k]) => k !== 'mejor' || Object.keys(ctx.promedios || {}).length))}`;
     },
     libros(b, ctx, a) {
       if (!a.todo.length) return L.vacio(ctx, 'Todavía no hay libros leídos. Se marcan en la sección Libros.');
@@ -138,7 +141,7 @@
     inicial: { titulo: 'Biblioteca', texto: '', frase: true, estantes: true, vista: 'cuadricula', v_cuadricula: true, v_lista: true, v_estante: true, v_linea: true },
     dibujar(b, ctx) {
       const a = armar(b, ctx), z = (k) => `<div data-z="${k}" class="bi-z-${k}">${zonas[k](b, ctx, a, '')}</div>`, cl = a.todo.length && new Set(a.todo.flatMap((l) => l.clubes.map((c) => c.id))).size;
-      return `<div class="dentro bi"><header class="bi-cab">${b.contenido.titulo ? `<h2 class="bi-nom">${L.linea(b.contenido.titulo)}</h2>` : ''}${cl ? `<p class="nota">${n1(a.todo.length, 'libro', 'libros')} en ${n1(cl, 'club', 'clubes')}</p>` : ''}</header>${b.contenido.texto ? `<p class="entrada">${L.linea(b.contenido.texto)}</p>` : ''}
+      return `<div class="dentro bi"><header class="bi-cab">${b.contenido.titulo ? `<h2 class="bi-nom">${L.linea(b.contenido.titulo)}</h2>` : ''}<div class="bi-cab-d">${cl ? `<p class="nota">${n1(a.todo.length, 'libro', 'libros')} en ${n1(cl, 'club', 'clubes')}</p>` : ''}${ctx.promedios ? `<a class="bi-mis" href="#/mis-libros"><svg class="ic" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg>Mis libros</a>` : ''}</div></header>${b.contenido.texto ? `<p class="entrada">${L.linea(b.contenido.texto)}</p>` : ''}
       ${z('frase')}${z('estantes')}
       <div class="bi-barra"><div data-z="clubes" class="chips" role="group" aria-label="Club">${zonas.clubes(b, ctx, a)}</div><div class="bi-her"><label class="bi-busca">${L.busca}<input type="search" data-q value="${e(a.s.q)}" placeholder="Título o autor" aria-label="Buscar por título o autor"></label><div data-z="vistas" class="bi-vistas" role="group" aria-label="Cómo ver los libros">${zonas.vistas(b, ctx, a)}</div></div></div>
       <div class="bi-res"><p class="nota" role="status" data-n>${conteo(a)}</p><div data-z="ajustes" class="bi-aj">${zonas.ajustes(b, ctx, a)}</div></div>${z('libros')}</div>`;
@@ -152,8 +155,9 @@
         const n = $('[data-n]'); if (n.textContent !== conteo(a)) n.textContent = conteo(a);
         const f = k && $(`[data-k="${CSS.escape(k)}"]`); if (f) f.focus({ preventScroll: true });
       };
+      if (L.mis) L.mis.alCambiar(() => { if (el.isConnected) pintar(); });
       el.addEventListener('click', (ev) => {
-        const x = ev.target.closest('button'); if (!x || ctx.vista) return; const d = x.dataset, s = armar(b, ctx).s;
+        const x = ev.target.closest('button'); if (!x || ctx.vista || x.dataset.quiero) return; const d = x.dataset, s = armar(b, ctx).s;
         if (d.panel) { panel = panel === d.panel ? '' : d.panel; pintar(); }
         else if (d.pon) { const era = panel; if (d.pon !== 'club') panel = ''; pintar(Object.assign(s, { [d.pon]: d.v }), d.pon === 'club' ? '' : 'f-' + era); }
         else if (d.vista) { try { localStorage.setItem(K, d.vista); } catch (e2) { /* bloqueado */ } elegida = d.vista; pintar(); }
@@ -183,13 +187,16 @@
     const af = afines(ctx, l), veces = sueltas(l);
     return `<article class="bloque fondo-fondo esp-compacto fl"><div class="dentro">
       <a class="fl-volver" href="${e(B.antes || base)}">${L.ic('chevIzq', 20)}${e(p.titulo)}</a>
-      <div class="fl-a"><div class="fl-tapa">${L.portada(l, { pronto: true })}</div><div class="fl-t"><h1 class="fl-h${l.titulo.length > 28 ? ' largo' : ''}">${e(l.titulo)}</h1>${l.autor ? `<p class="fl-au">${e(l.autor)}</p>` : ''}${l.sinopsis ? `<div class="fl-s">${L.parrafos(l.sinopsis)}</div>` : ''}${etq ? `<div class="chips">${etq}</div>` : ''}<div class="acciones"><button type="button" class="boton" data-compartir>Compartir este libro</button></div></div></div>
+      <div class="fl-a"><div class="fl-tapa">${L.portada(l, { pronto: true })}</div><div class="fl-t"><h1 class="fl-h${l.titulo.length > 28 ? ' largo' : ''}">${e(l.titulo)}</h1>${l.autor ? `<p class="fl-au">${e(l.autor)}</p>` : ''}${l.sinopsis ? `<div class="fl-s">${L.parrafos(l.sinopsis)}</div>` : ''}${etq ? `<div class="chips">${etq}</div>` : ''}${mio(ctx) ? '<div class="ml-caja" data-mio></div>' : ''}<div class="acciones"><button type="button" class="${mio(ctx) ? 'enlace fl-com' : 'boton'}" data-compartir>Compartir este libro</button></div></div></div>
       <div class="fl-b"><section><h2 class="t-tarjeta">${l.lecturas.every((x) => x.estado === 'leyendo') ? 'Lo estamos leyendo en' : veces > 1 ? `Lo leímos ${veces} veces` : 'Lo leímos en'}</h2><ul class="fl-l">${lec}</ul>${l.dato ? `<p class="fl-d">${L.linea(l.dato)}</p>` : ''}${l.avisos ? `<details><summary>Avisos de contenido</summary><p>${L.linea(l.avisos)}</p></details>` : ''}</section>
       ${ed.length ? `<section><h2 class="t-tarjeta">La edición</h2><dl>${ed.map(([k, v]) => `<dt>${k}</dt><dd>${e(v)}</dd>`).join('')}</dl></section>` : ''}</div>
+      ${mio(ctx) ? L.mis.secciones() : ''}
       ${af.length ? `<section class="fl-af"><h2 class="t-seccion">Si te gustó este</h2>${cuadricula(ctx, af)}</section>` : ''}
     </div></article>`;
   };
-  B.activar = (main, l) => {
+  B.enEstante = enEstante;
+  B.activar = (main, l, ctx) => {
+    if (mio(ctx)) L.mis.activarFicha(main, l, ctx);
     const bt = main.querySelector('[data-compartir]'), txt = bt.textContent; let t;
     bt.addEventListener('click', async () => {
       const url = location.href, title = `${l.titulo}${l.autor ? ', de ' + l.autor : ''}`;

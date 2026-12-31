@@ -47,6 +47,8 @@
 
   L.POLITICA_MATRICULA = 'Si te matriculas en un club, guardamos el grupo y los meses en que participas, y si pagaste, cómo y cuánto. El equipo también puede guardar notas para organizar los grupos. Solo las ve el equipo.';
 
+  L.POLITICA_LIBROS = 'Si usas Mis libros, guardamos los libros que marcas, tus calificaciones y tus reseñas. Tu lista es privada mientras no decidas abrirla; si la abres, la ven otras personas con cuenta. Las reseñas son públicas y salen con tu nombre y la inicial de tu apellido. Tus calificaciones y lo que dices que te hizo sentir cada libro también cuentan, sin tu nombre, para los promedios. Si reportas una reseña, guardamos que lo hiciste y por qué; solo lo ve el equipo. Puedes editar o borrar tus libros y tus reseñas cuando quieras, y si se borra tu cuenta, se borran también.';
+
   const politica = `Esta página cuenta qué hacemos con los datos que nos dejas. Es la versión inicial y la iremos completando a medida que crezca el sitio.
 
 ## Quién guarda tus datos
@@ -62,6 +64,8 @@ Si entras con Google, recibimos tu nombre, tu correo y tu foto de perfil. Nunca 
 ${L.POLITICA_ENCUESTAS}
 
 ${L.POLITICA_MATRICULA}
+
+${L.POLITICA_LIBROS}
 
 ## Para qué los usamos
 - Escribirte sobre los clubes, los libros y los encuentros.
@@ -89,7 +93,7 @@ Vigente desde diciembre de 2026.`;
     ]);
     const oculto = (b) => Object.assign(b, { visible: false });
     return {
-      version: 6,
+      version: 7,
       marca: { nombre: 'Lee mi alma', descripcion: 'Comunidad de clubes de lectura en Medellín: literatura, libros en inglés y lecturas ecológicas.', instagram: 'leemialma', whatsapp: '', biblioteca: [], icono: L.copiar(L.ICONOS[2]), logos: { principal: { cual: 'completo', cualMovil: '', tinta: 'auto', letras: '', coma: '', modo: 'logo', alto: 60, altoMovil: 48 }, pie: { cual: '', cualMovil: '', tinta: 'auto', letras: '', coma: '', alto: 96, altoMovil: 76 }, icono: { url: '' } } },
       apariencia: { paleta: 'amapola', titulares: 'fraunces', esquinas: 'suaves' },
       paletas: L.copiar([L.PALETA_MARCA, ...L.PALETAS]),

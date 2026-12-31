@@ -26,7 +26,7 @@
   const nuevaPagina = (E, A) => {
     const t = h('input', { type: 'text', maxlength: 60, id: 'np' }), d = h('dialog', { class: 'dialogo', 'aria-label': 'Página nueva' }, h('form', { method: 'dialog', onsubmit: (e) => {
       e.preventDefault(); const titulo = t.value.trim(); let s = L.slug(titulo); if (!s) { t.focus(); return; }
-      while (s === 'ingresar' || s === 'encuesta' || E.doc.paginas.some((p) => p.slug === s)) s += '-2';
+      while (['ingresar', 'encuesta', 'correos', 'mis-libros', 'persona', 'album'].includes(s) || E.doc.paginas.some((p) => p.slug === s)) s += '-2';
       E.doc.paginas.push({ slug: s, titulo, fija: false, bloques: [L.nuevoBloque('texto', { titulo })] }); E.pagina = s; E.bloque = null; d.close(); A.cambio(); A.pintar(); A.vista();
     } }, h('h2', {}, 'Página nueva'), h('div', { class: 'campo' }, h('label', { for: 'np' }, 'Nombre'), t), h('div', { class: 'fila fin' }, bt('Cancelar', null, () => d.close()), h('button', { class: 'bt fuerte' }, 'Crear'))));
     d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal();

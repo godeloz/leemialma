@@ -73,6 +73,12 @@
         d.menu = L.copiar(d.menu); pasar(d.menu); pasar(d.pie); pasar(d.paginas);
       }
     }
+    // Versión 7: la política cuenta qué se guarda en Mis libros
+    if (!(d.version >= 7)) {
+      d.version = 7;
+      const pol = d.paginas.find((p) => p.slug === 'politica-de-datos'), t = pol && (pol.bloques || []).find((b) => b.tipo === 'texto' && /## Para qué los usamos/.test((b.contenido || {}).texto) && !/Mis libros/.test(b.contenido.texto));
+      if (t) t.contenido.texto = t.contenido.texto.replace('## Para qué los usamos', L.POLITICA_LIBROS + '\n\n## Para qué los usamos');
+    }
     ['principal', 'pie'].forEach((k) => { d.marca.logos[k] = Object.assign({}, base.marca.logos[k], d.marca.logos[k]); });
     d.menu.estilo = Object.assign({}, base.menu.estilo, d.menu.estilo);
     d.paginas.forEach((p) => { p.bloques = (p.bloques || []).filter((b) => L.bloques[b.tipo]).map(sano); });
@@ -81,7 +87,7 @@
   };
   const armar = (j) => {
     const i = inicial(), hay = j && Array.isArray(j.clubes) && j.clubes.length;
-    return { doc: L.completar(j && j.doc), clubes: hay ? j.clubes.filter((c) => c.visible) : i.clubes, libros: hay ? j.libros : i.libros, lecturas: hay ? j.lecturas : i.lecturas, encuestas: (j && j.encuestas) || [], categorias: (j && j.categorias) || [], estantes: (j && j.estantes) || [] };
+    return { doc: L.completar(j && j.doc), clubes: hay ? j.clubes.filter((c) => c.visible) : i.clubes, libros: hay ? j.libros : i.libros, lecturas: hay ? j.lecturas : i.lecturas, encuestas: (j && j.encuestas) || [], categorias: (j && j.categorias) || [], estantes: (j && j.estantes) || [], promedios: (j && j.promedios) || null };
   };
   const memoria = { leer() { try { return JSON.parse(localStorage.getItem(GUARDADO)); } catch (e) { return null; } }, poner(t) { try { localStorage.setItem(GUARDADO, t); } catch (e) { /* sin espacio o bloqueado */ } } };
 

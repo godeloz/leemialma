@@ -68,7 +68,7 @@
         h('div', { class: 'aparte' }, h('h2', {}, 'De qué se trata'), U.largo('Sinopsis', x.sinopsis, (v) => { x.sinopsis = v; g(); }, { alto: 6 }), U.largo('Un dato del libro o de quien lo escribió', x.dato, (v) => { x.dato = v; g(); }, { alto: 2 }), !E.sinBiblioteca && U.largo('Avisos de contenido', x.avisos, (v) => { x.avisos = v; g(); }, { alto: 2, ayuda: 'Por ejemplo, violencia o suicidio. En la ficha salen plegados.' }), !E.sinBiblioteca && chips('genero', 'Géneros'), !E.sinBiblioteca && chips('tema', 'Temas')),
         !E.sinBiblioteca && h('details', { class: 'aparte' }, h('summary', {}, 'La edición'), t('editorial', 'Editorial', { max: 120 }), h('div', { class: 'fila dos' }, num('anio', 'Año', 1400, 2200), num('paginas', 'Páginas', 1, 20000)), t('isbn', 'ISBN', { max: 20 }), t('pais', 'País del autor o la autora', { max: 60 }), t('primera', 'Primera publicación', { max: 20 }), t('original', 'Título original', { max: 200 }), t('traduccion', 'Traducción', { max: 120 })),
         !E.sinBiblioteca && h('details', { class: 'aparte' }, h('summary', {}, 'Si te gustó este'), h('p', { class: 'ayuda' }, 'Si no escoges ninguno, el sitio muestra los que comparten más temas con este.'), varios(E, 'Libros parecidos', x.afines, g, () => publicos(E).filter((y) => y.id !== x.id))),
-        bt('Borrar este libro', 'basura', async () => { if (await U.confirmar('¿Borrar este libro?', `«${x.titulo}» y todas sus lecturas salen del sitio. No se puede deshacer.`, 'Borrar')) { if (await A.borrar('libros', { id: x.id })) { E.libros = E.libros.filter((y) => y !== x); E.lecturas = E.lecturas.filter((y) => y.libro !== x.id); volver(); A.pintar(); A.vista(); } } })];
+        bt('Borrar este libro', 'basura', async () => { if (await U.confirmar('¿Borrar este libro?', `«${x.titulo}» y todas sus lecturas salen del sitio, junto con lo que las personas guardaron de él: estrellas y reseñas. No se puede deshacer.`, 'Borrar')) { if (await A.borrar('libros', { id: x.id })) { E.libros = E.libros.filter((y) => y !== x); E.lecturas = E.lecturas.filter((y) => y.libro !== x.id); volver(); A.pintar(); A.vista(); } } })];
     }
     const lista = h('ul', { class: 'libs' }), n = h('p', { class: 'ayuda', role: 'status' }), pintar = () => {
       const q = L.slug(E.buscaL || ''), l = E.libros.filter((y) => pasa(E, y, E.filtroL) && (!q || L.slug(y.titulo + ' ' + y.autor).includes(q)));
@@ -101,13 +101,30 @@
         h('div', { class: 'fila fin' }, bt('Borrar', 'basura', async () => { if (await U.confirmar(`¿Borrar «${x.nombre}»?`, 'Los libros no se borran.', 'Borrar') && await A.borrar('estantes', { id: x.id })) { E.estantes = E.estantes.filter((y) => y !== x); A.pintar(); A.vista(); } })))); })),
       bt('Agregar estante', 'mas', () => { const x = { id: clave('est'), nombre: 'Estante nuevo', regla: 'libros', libros: [], orden: l.length + 1, visible: true }; E.estantes.push(x); E.catN = x.id; A.tabla('estantes', x); A.pintar(); }, 'ancho')];
   };
+  /* Reseñas: salen de inmediato; aquí se ocultan, se devuelven o se borran */
+  const MOTIVO = { ofensa: 'ofende a alguien', final: 'cuenta el final', publicidad: 'es publicidad', otro: 'otro motivo' };
+  const resenas = (E, A) => {
+    const caja = h('div', { class: 'cuerpo' }, h('p', { class: 'ayuda' }, 'Abriendo…')); let t = null;
+    const titulo = (id) => (E.libros.find((x) => x.id === id) || {}).titulo || id, ver = (id) => { E.libro = id; A.ir('libros'); };
+    const mod = async (r, a, dicho) => { try { await L.adm.rpc('resena_moderar', { p_clave: r.clave, p_accion: a }); U.aviso(dicho); await cargar(); } catch (x) { U.aviso(x.message, true); } };
+    const pintar = () => {
+      const f = E.filtroR || '', marcadas = t.resenas.filter((r) => r.oculta || r.reportes.length), l = f ? marcadas : t.resenas;
+      caja.replaceChildren(...[h('p', { class: 'ayuda' }, `${t.personas} ${t.personas === 1 ? 'persona lleva' : 'personas llevan'} su biblioteca, con ${t.leidos} ${t.leidos === 1 ? 'libro leído' : 'libros leídos'}. Con tres reportes de personas distintas, una reseña se oculta sola hasta que la revisen.`),
+        t.resenas.length > 0 && U.segmentos('Mostrar', f, [['', `Todas (${t.resenas.length})`], ['rep', `Por revisar (${marcadas.length})`]], (v) => { E.filtroR = v; pintar(); }),
+        l.length ? h('ul', { class: 'rese' }, l.map((r) => { const n = {}; r.reportes.forEach((m) => { n[m] = (n[m] || 0) + 1; }); return h('li', {}, h('p', {}, h('b', {}, r.nombre), ' sobre ', h('button', { type: 'button', class: 'nom', onclick: () => ver(r.libro) }, titulo(r.libro))), h('p', { class: 'ayuda' }, `${String(r.nota).replace('.', ',')} de 5 · ${new Date(r.fecha).toLocaleDateString('es-CO', { dateStyle: 'long' })}${r.final ? ' · cuenta el final' : ''}`), r.oculta && h('p', { class: 'avisos' }, 'Oculta: solo la ve quien la escribió.'), r.reportes.length > 0 && h('p', { class: 'avisos' }, `${r.reportes.length === 1 ? 'Un reporte' : r.reportes.length + ' reportes'}: ${Object.entries(n).map(([k, c]) => MOTIVO[k] + (c > 1 ? ` (${c})` : '')).join(', ')}.`), h('p', { class: 'rese-t' }, r.texto),
+          h('div', { class: 'fila envuelve' }, r.oculta || r.reportes.length ? bt(r.oculta ? 'Volver a mostrarla' : 'Está bien', 'check', () => mod(r, 'mostrar', 'Se ve en el sitio y sus reportes quedaron resueltos.')) : null, !r.oculta && bt('Ocultar', 'ojoNo', () => mod(r, 'ocultar', 'Oculta. Ya no se ve en el sitio.')), bt('Borrar', 'basura', async () => { if (await U.confirmar('¿Borrar esta reseña?', `La de ${r.nombre} sobre «${titulo(r.libro)}». Sus estrellas se quedan. No se puede deshacer.`, 'Borrar')) mod(r, 'borrar', 'Reseña borrada.'); }))); })) : h('p', {}, f ? 'No hay nada por revisar.' : 'Todavía no hay reseñas.'),
+        t.quiero.length > 0 && h('div', { class: 'aparte' }, h('h2', {}, 'Los que más quieren leer'), h('ol', { class: 'quie' }, t.quiero.map(([id, n]) => h('li', {}, h('button', { type: 'button', class: 'nom', onclick: () => ver(id) }, titulo(id)), h('span', {}, `${n} ${n === 1 ? 'persona' : 'personas'}`)))))].filter(Boolean));
+    };
+    const cargar = async () => { try { t = await L.adm.rpc('resenas_equipo', {}); pintar(); } catch (x) { caja.replaceChildren(h('p', { class: 'avisos' }, /más reciente/.test(x.message) ? 'Falta correr 14-mis-libros.sql en Supabase.' : x.message)); } };
+    cargar(); return [caja];
+  };
   S.biblioteca.dibujar = (E, A) => {
     E.pestB = E.pestB || 'estantes'; const p = L.biblioteca.pagina(E.doc), b = p && p.bloques.find((x) => x.tipo === 'biblioteca');
-    const pest = [['estantes', 'Estantes'], ['genero', 'Géneros'], ['tema', 'Temas']], sinF = E.lecturas.filter((x) => x.estado === 'leido' && !x.mes).length;
+    const pest = [['estantes', 'Estantes'], ['genero', 'Géneros'], ['tema', 'Temas'], ['resenas', 'Reseñas']], sinF = E.lecturas.filter((x) => x.estado === 'leido' && !x.mes).length;
     return [cabeza('Biblioteca', 'Lo que cambies aquí sale en el sitio de una, sin publicar.'), E.sinBiblioteca && falta(),
       h('div', { class: 'fila envuelve' }, b && bt('Textos, vistas y colores', 'paleta', () => { E.pagina = p.slug; E.bloque = b.id; E.pest = 'contenido'; E.sec = 'paginas'; A.pintar(); A.vista(true); }), !E.sinBiblioteca && sinF > 0 && bt(sinF === 1 ? 'Una lectura sin fecha' : `${sinF} lecturas sin fecha`, 'calendario', () => { E.filtroL = 'fecha'; E.buscaL = ''; E.libro = null; A.ir('libros'); })),
       !p && h('p', { class: 'avisos' }, 'Ninguna página tiene el bloque «Biblioteca». Agrégalo desde Páginas.'),
       !E.sinBiblioteca && h('div', { class: 'pest', role: 'tablist' }, pest.map(([k, t]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(E.pestB === k), onclick: () => { E.pestB = k; E.catN = null; A.pintar(); } }, t))),
-      !E.sinBiblioteca && h('div', { class: 'cuerpo' }, E.pestB === 'estantes' ? estantes(E, A) : categorias(E, A, E.pestB))];
+      !E.sinBiblioteca && h('div', { class: 'cuerpo' }, E.pestB === 'estantes' ? estantes(E, A) : E.pestB === 'resenas' ? resenas(E, A) : categorias(E, A, E.pestB))];
   };
 })();
