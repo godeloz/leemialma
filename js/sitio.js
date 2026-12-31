@@ -6,7 +6,7 @@
   const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* bloqueado */ } }, leer = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 
   const ruta = () => {
-    const [slug, ancla, sub] = decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/');
+    const [slug, ancla, sub] = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').map((x) => { try { return decodeURIComponent(x); } catch (e) { return x; } });
     return { slug: slug || 'inicio', ancla: ancla || '', sub: sub || '' };
   };
 
@@ -20,8 +20,8 @@
   };
 
   const actual = (h) => {
-    const r = ruta(), [s, a] = h.replace(/^#\/?/, '').split('/');
-    return (s || 'inicio') === encodeURIComponent(r.slug) && (a || '') === r.ancla;
+    const r = ruta(), [s, a] = h.replace(/^#\/?/, '').split('?')[0].split('/');
+    return (s || 'inicio') === encodeURIComponent(r.slug) && (a || '') === (L.biblioteca.libro(ctx, r) ? '' : r.ancla);
   };
   const enlaceMenu = (x, clase) => {
     const h = L.href(x.destino, ctx); if (!h) return '';
@@ -47,8 +47,10 @@
   };
 
   function pintar(ir) {
+    // El álbum se llama ahora Biblioteca: los enlaces viejos siguen sirviendo
+    if (ruta().slug === 'album' && !D.doc.paginas.some((p) => p.slug === 'album')) { const p = L.biblioteca.pagina(D.doc); if (p) history.replaceState(null, '', location.hash.replace(/^#\/?album/, '#/' + p.slug)); }
     const r = ruta(), doc = D.doc, pagina = doc.paginas.find((p) => p.slug === r.slug);
-    const base = { doc, clubes: D.clubes, libros: D.libros, lecturas: D.lecturas, encuestas: D.encuestas || [], vista, ancla: r.ancla };
+    const base = { doc, clubes: D.clubes, libros: D.libros, lecturas: D.lecturas, encuestas: D.encuestas || [], categorias: D.categorias || [], estantes: D.estantes || [], vista, ancla: r.ancla };
     ctx = Object.assign(base, { pagina: pagina || { slug: '', bloques: [] } });
     const raiz = document.documentElement, enc = r.slug === 'encuesta' ? L.encuesta.buscar(ctx.encuestas, r.ancla) : null;
     raiz.style.cssText = L.varsPaleta(L.paleta(doc, doc.apariencia.paleta)) + (enc ? ';' + L.encuestas.vars(enc) : '');
@@ -57,8 +59,8 @@
     const b = document.body; b.dataset.menu = doc.menu.tipo; b.dataset.barra = doc.menu.comportamiento; b.classList.toggle('en-encuesta', !!enc); if (!enc) L.encuesta.cerrar();
     const cab = $('#menu'), est = L.estiloMenu(doc); cab.style.cssText = est.css; Object.assign(cab.dataset, est.datos); $('#pestanas').style.cssText = est.pest; cab.innerHTML = htmlMenu(); pintarPestanas();
     const main = $('#contenido');
-    const cuenta = r.slug === 'ingresar', correos = r.slug === 'correos';
-    main.innerHTML = enc ? '' : cuenta ? L.cuenta.dibujar(ctx, r.ancla) : correos ? L.correos.dibujar() : pagina ? pagina.bloques.map(htmlBloque).join('') : `<section class="bloque fondo-fondo esp-amplio ali-centro"><div class="dentro"><h1 class="t-seccion">Esta página no existe.</h1><p class="entrada">Puede que haya cambiado de lugar.</p><div class="acciones"><a class="boton" href="#/">Volver al inicio</a></div></div></section>`;
+    const cuenta = r.slug === 'ingresar', correos = r.slug === 'correos', libro = L.biblioteca.libro(ctx, r);
+    main.innerHTML = enc ? '' : cuenta ? L.cuenta.dibujar(ctx, r.ancla) : correos ? L.correos.dibujar() : libro ? L.biblioteca.dibujar(ctx, libro) : pagina ? pagina.bloques.map(htmlBloque).join('') : `<section class="bloque fondo-fondo esp-amplio ali-centro"><div class="dentro"><h1 class="t-seccion">Esta página no existe.</h1><p class="entrada">Puede que haya cambiado de lugar.</p><div class="acciones"><a class="boton" href="#/">Volver al inicio</a></div></div></section>`;
     $('#pie').innerHTML = htmlBloque(doc.pie);
     if (cuenta) L.cuenta.activar(main, (foco) => {
       // Quien venía de una encuesta vuelve a ella con su cuenta lista
@@ -66,15 +68,16 @@
       pintar(false); if (foco) main.focus();
     });
     if (correos) L.correos.activar(main, r.ancla);
+    if (libro) L.biblioteca.activar(main, libro);
     // El primer bloque da el título de la página si no lo trae
     if (!$('h1', main)) { const h = $('h2', main); if (h) { const h1 = document.createElement('h1'); h1.className = h.className; h1.innerHTML = h.innerHTML; h.replaceWith(h1); } }
-    [...(pagina ? pagina.bloques : []), doc.pie].forEach((x) => { const def = L.bloques[x.tipo], el = $(`[data-id="${CSS.escape(x.id)}"]`); if (el && def.activar) def.activar(el, x, ctx); });
-    document.title = enc ? `${enc.titulo} · ${doc.marca.nombre}` : cuenta ? `Ingresar · ${doc.marca.nombre}` : correos ? `Qué correos recibo · ${doc.marca.nombre}` : !pagina || pagina.slug === 'inicio' ? `${doc.marca.nombre} · Clubes de lectura en Medellín` : `${pagina.titulo} · ${doc.marca.nombre}`;
+    [...(pagina && !libro ? pagina.bloques : []), doc.pie].forEach((x) => { const def = L.bloques[x.tipo], el = $(`[data-id="${CSS.escape(x.id)}"]`); if (el && def.activar) def.activar(el, x, ctx); });
+    document.title = enc ? `${enc.titulo} · ${doc.marca.nombre}` : cuenta ? `Ingresar · ${doc.marca.nombre}` : correos ? `Qué correos recibo · ${doc.marca.nombre}` : libro ? `${libro.titulo}${libro.autor ? ', de ' + libro.autor : ''} · ${doc.marca.nombre}` : !pagina || pagina.slug === 'inicio' ? `${doc.marca.nombre} · Clubes de lectura en Medellín` : `${pagina.titulo} · ${doc.marca.nombre}`;
     const ico = L.iconoUrl(doc); $$('link[rel~=icon]').forEach((l) => { if (l.getAttribute('href') !== ico) { l.removeAttribute('type'); l.href = ico; } }); if (!ico.startsWith('data:')) $$('link[rel=apple-touch-icon]').forEach((l) => { l.href = ico; });
     activarMenu();
     raiz.classList.add('listo');
     if (enc) L.encuesta.abrir(main, ctx, enc, r.sub);
-    if (ir) mover(cuenta || correos || enc ? '' : r.ancla);
+    if (ir) mover(cuenta || correos || enc || libro ? '' : r.ancla);
   }
   const mover = (ancla) => {
     const el = ancla && $(`#contenido [data-tipo="${CSS.escape(ancla)}"]`);
@@ -100,7 +103,7 @@
     const en = D.lecturas.filter((x) => x.libro === id).map((x) => ({ x, c: D.clubes.find((c) => c.id === x.club) })).filter((y) => y.c);
     const que = { leyendo: 'Lo estamos leyendo en', leido: 'Lo leímos en', proximo: 'Lo vamos a leer en' };
     const dl = $('#ficha');
-    dl.innerHTML = `<button type="button" class="mn-bt fi-x" aria-label="Cerrar">${L.ic('cerrar', 24)}</button><div class="fi">${L.portada(l, { pronto: true })}<div class="fi-t"><h2 class="t-seccion" id="fi-t"><em>${L.esc(l.titulo)}</em></h2><p class="fi-a">${L.esc(l.autor)}</p>${l.sinopsis ? `<p>${L.linea(l.sinopsis)}</p>` : ''}${l.dato ? `<p class="fi-d">${L.linea(l.dato)}</p>` : ''}<ul class="fi-c">${en.map((y) => `<li><span class="punto" style="background:var(--${L.esc(y.c.color)})"></span>${que[y.x.estado] || ''} <b>${L.esc((y.c.largo || y.c.nombre).toLowerCase())}</b>${y.x.cuando ? `, ${L.esc(y.x.cuando)}` : ''}</li>`).join('')}</ul></div></div>`;
+    dl.innerHTML = `<button type="button" class="mn-bt fi-x" aria-label="Cerrar">${L.ic('cerrar', 24)}</button><div class="fi">${L.portada(l, { pronto: true })}<div class="fi-t"><h2 class="t-seccion" id="fi-t"><em>${L.esc(l.titulo)}</em></h2><p class="fi-a">${L.esc(l.autor)}</p>${l.sinopsis ? `<p>${L.linea(l.sinopsis)}</p>` : ''}${l.dato ? `<p class="fi-d">${L.linea(l.dato)}</p>` : ''}<ul class="fi-c">${en.map((y) => `<li><span class="punto" style="background:var(--${L.esc(y.c.color)})"></span>${que[y.x.estado] || ''} <b>${L.esc((y.c.largo || y.c.nombre).toLowerCase())}</b>${L.cuandoLeido(y.x) ? `, ${L.esc(L.cuandoLeido(y.x))}` : ''}</li>`).join('')}</ul>${L.biblioteca.href(ctx, id) ? `<a class="enlace fi-ver" href="${L.esc(L.biblioteca.href(ctx, id))}">Ver la ficha completa</a>` : ''}</div></div>`;
     $('.fi-x', dl).addEventListener('click', () => dl.close());
     if (!dl.open) dl.showModal();
   }
@@ -117,7 +120,20 @@
     const lb = e.target.closest('[data-libro]'); if (lb && !vista) ficha(lb.dataset.libro);
     if (e.target.id === 'ficha') e.target.close();
   });
-  window.addEventListener('hashchange', () => { if (!D) return; const dl = $('#ficha'); if (dl.open) dl.close(); pintar(true); if (vista) parent.postMessage({ tipo: 'lma-pagina', slug: ruta().slug }, location.origin); });
+  // Si una portada de internet no carga, queda el dibujo
+  document.addEventListener('error', (e) => {
+    const p = e.target.tagName === 'IMG' && e.target.closest('.portada'), id = p && (p.dataset.l || p.dataset.libro), l = id && D && D.libros.find((x) => x.id === id); if (!l) return;
+    const t = document.createElement('div'); t.innerHTML = L.portada(Object.assign({}, l, { portada: '', portada_web: '' })); p.innerHTML = t.firstChild.innerHTML;
+  }, true);
+  // Al volver de una ficha a la Biblioteca, la página queda donde estaba
+  window.addEventListener('hashchange', (e) => {
+    if (!D) return; const dl = $('#ficha'); if (dl.open) dl.close();
+    const B = L.biblioteca, p = B.pagina(D.doc), antes = new URL(e.oldURL).hash, de = antes.split('?')[0], a = location.hash.split('?')[0], base = p && '#/' + encodeURIComponent(p.slug);
+    if (de === base && a !== base) { B.antes = antes; B.alto = scrollY; }
+    const vuelve = a === base && de.startsWith(base + '/') && location.hash === B.antes;
+    pintar(!vuelve); if (vuelve) window.scrollTo(0, B.alto);
+    if (vista) parent.postMessage({ tipo: 'lma-pagina', slug: ruta().slug }, location.origin);
+  });
 
   if (vista) {
     document.documentElement.classList.add('vista');

@@ -12,7 +12,7 @@
       return j;
     } finally { clearTimeout(t); }
   };
-  const inicial = () => ({ doc: L.docInicial(), clubes: L.CLUBES, libros: L.LIBROS, lecturas: L.LECTURAS, encuestas: [] });
+  const inicial = () => ({ doc: L.docInicial(), clubes: L.CLUBES, libros: L.LIBROS, lecturas: L.LECTURAS, encuestas: [], categorias: [], estantes: [] });
   // Completa lo que falte, por si lo publicado es de una versión anterior del sitio
   L.completar = (doc) => {
     const base = L.docInicial();
@@ -60,6 +60,19 @@
       if (g.icono && g.icono.url) d.marca.icono = Object.assign({}, d.marca.icono, { figura: 'propio' });
       if (!d.paletas.some((p) => p.id === L.PALETA_MARCA.id)) d.paletas = [L.copiar(L.PALETA_MARCA), ...d.paletas];
     }
+    // Versión 6: el álbum pasa a ser la Biblioteca. Los textos que el equipo cambió se respetan.
+    if (!(d.version >= 6)) {
+      d.version = 6;
+      const p = d.paginas.find((x) => x.slug === 'album'), nueva = () => Object.assign(L.nuevoBloque('biblioteca'), { id: 'biblioteca' });
+      if (!d.paginas.some((x) => x.slug === 'biblioteca')) {
+        if (p) {
+          p.slug = 'biblioteca'; p.fija = true; if (/^álbum/i.test(p.titulo)) p.titulo = 'Biblioteca';
+          const i = (p.bloques = p.bloques || []).findIndex((b) => b.tipo === 'leidos'); if (i < 0) p.bloques.unshift(nueva()); else p.bloques.splice(i, 1, nueva());
+        } else d.paginas.splice(1, 0, base.paginas.find((x) => x.slug === 'biblioteca'));
+        const pasar = (o) => { if (!o || typeof o !== 'object') return; Object.keys(o).forEach((k) => { if (o[k] === 'pagina:album') { o[k] = 'pagina:biblioteca'; const t = 'texto' + k.slice(7), bt = 'boton' + k.slice(7); [t, bt].forEach((x) => { if (o[x] === 'Álbum') o[x] = 'Biblioteca'; if (o[x] === 'Ver todo el álbum') o[x] = 'Ver toda la biblioteca'; }); } else pasar(o[k]); }); };
+        d.menu = L.copiar(d.menu); pasar(d.menu); pasar(d.pie); pasar(d.paginas);
+      }
+    }
     ['principal', 'pie'].forEach((k) => { d.marca.logos[k] = Object.assign({}, base.marca.logos[k], d.marca.logos[k]); });
     d.menu.estilo = Object.assign({}, base.menu.estilo, d.menu.estilo);
     d.paginas.forEach((p) => { p.bloques = (p.bloques || []).filter((b) => L.bloques[b.tipo]).map(sano); });
@@ -68,7 +81,7 @@
   };
   const armar = (j) => {
     const i = inicial(), hay = j && Array.isArray(j.clubes) && j.clubes.length;
-    return { doc: L.completar(j && j.doc), clubes: hay ? j.clubes.filter((c) => c.visible) : i.clubes, libros: hay ? j.libros : i.libros, lecturas: hay ? j.lecturas : i.lecturas, encuestas: (j && j.encuestas) || [] };
+    return { doc: L.completar(j && j.doc), clubes: hay ? j.clubes.filter((c) => c.visible) : i.clubes, libros: hay ? j.libros : i.libros, lecturas: hay ? j.lecturas : i.lecturas, encuestas: (j && j.encuestas) || [], categorias: (j && j.categorias) || [], estantes: (j && j.estantes) || [] };
   };
   const memoria = { leer() { try { return JSON.parse(localStorage.getItem(GUARDADO)); } catch (e) { return null; } }, poner(t) { try { localStorage.setItem(GUARDADO, t); } catch (e) { /* sin espacio o bloqueado */ } } };
 

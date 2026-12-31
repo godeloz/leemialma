@@ -10,7 +10,7 @@
      otra versión que estos archivos, se pide de nuevo una sola vez.
      Al publicar cambios de código, subir este valor y el de los dos index.html
      (data-v y ?v=). */
-  LMA.VERSION = '2026-12-30f';
+  LMA.VERSION = '2026-12-31a';
   if (document.documentElement.dataset.v !== LMA.VERSION && window.fetch) {
     let ya = '1'; const k = 'lma:version:' + LMA.VERSION + location.pathname + location.search;
     try { ya = sessionStorage.getItem(k); sessionStorage.setItem(k, '1'); } catch (e) { /* bloqueado: no se arriesga a recargar sin fin */ }
@@ -88,6 +88,7 @@
     descarga: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', subir: '<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>',
     salir: '<path d="M14 4.5H6v15h8M10 12h10.5M17 8.5l3.5 3.5-3.5 3.5"/>',
     movil: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',
+    lista: '<path d="M4 6h2M10 6h10M4 12h2M10 12h10M4 18h2M10 18h10"/>', linea: '<path d="M6 3v18M6 7h12M6 13h8M6 19h12"/>',
     letra: '<path d="M4.5 19 10 5h1.5L17 19M6.6 14h8.3M17.5 10.5c3-1.6 4-.2 4 1.8V19"/>', rejilla: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>', deshacer: '<path d="M8 5 4 9l4 4"/><path d="M4 9h9.5a5.5 5.5 0 0 1 0 11H9"/>',
     pantalla: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/>'
   };
@@ -155,13 +156,14 @@
   };
 
   /* ---------- Portadas ----------
-     Con imagen, la real. Sin imagen, un dibujo pastel con título y autor. */
+     Con imagen, la real. Sin imagen, un dibujo pastel con título y autor.
+     El dibujo termina antes del autor, para que siempre se lea. */
   const TONOS = [['#F6C1CC', '#4A1430', '#D8452E'], ['#CFE0C3', '#23402A', '#F2A08F'], ['#F7DDA4', '#4A2A10', '#D8452E'], ['#C5DDE8', '#17344A', '#FFF5EF'], ['#F2B8A4', '#4A1A10', '#7A2414'], ['#DCD3EE', '#2F2350', '#F6C1CC'], ['#E9D7C2', '#3B1F16', '#8FA67E'], ['#BFDCD0', '#14403A', '#F7DDA4']];
   const FORMAS = {
-    sol: (c) => `<circle cx="50" cy="150" r="58" fill="${c}"/>`,
-    luna: (c) => `<circle cx="66" cy="84" r="22" fill="${c}"/><path d="M0 118q25-14 50 0t50 0v32H0z" fill="${c}" opacity=".45"/>`,
+    sol: (c) => `<path d="M10 124a40 40 0 0 1 80 0z" fill="${c}"/>`,
+    luna: (c) => `<circle cx="66" cy="78" r="20" fill="${c}"/><path d="M0 110q25-13 50 0t50 0v14H0z" fill="${c}" opacity=".55"/>`,
     ojo: (c) => `<path d="M12 92q38-40 76 0-38 40-76 0z" fill="${c}"/><circle cx="50" cy="92" r="12" fill="#FFF5EF"/>`,
-    hoja: (c) => `<path d="M50 136V74" stroke="${c}" stroke-width="3"/><path d="M50 100c-4-22-20-26-30-26 0 16 10 28 30 26zM50 116c4-22 20-26 30-26 0 16-10 28-30 26z" fill="${c}"/>`,
+    hoja: (c) => `<path d="M50 124V74" stroke="${c}" stroke-width="3"/><path d="M50 100c-4-22-20-26-30-26 0 16 10 28 30 26zM50 116c4-22 20-26 30-26 0 16-10 28-30 26z" fill="${c}"/>`,
     rombo: (c) => `<path d="M50 62l28 34-28 34-28-34z" fill="${c}"/>`,
     aves: (c) => `<path d="M18 84q10-12 18 0 8-12 18 0M46 104q10-12 18 0 8-12 18 0M22 122q8-9 14 0 6-9 14 0" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`,
     dos: (c) => `<circle cx="38" cy="98" r="24" fill="${c}"/><circle cx="62" cy="98" r="24" fill="${c}" opacity=".55"/>`,
@@ -182,13 +184,14 @@
     }
     const cl = `portada ${o.clase || ''}`;
     if (o.boton) return `<button type="button" class="${cl}" data-libro="${LMA.esc(l.id)}" aria-label="Ver la ficha de ${LMA.esc(alt)}">${dentro}</button>`;
-    return `<span class="${cl}"${url ? '' : ` role="img" aria-label="${LMA.esc(alt)}"`}>${dentro}</span>`;
+    return `<span class="${cl}" data-l="${LMA.esc(l.id)}"${url ? '' : ` role="img" aria-label="${LMA.esc(alt)}"`}>${dentro}</span>`;
   };
 
   /* ---------- Libros y clubes ---------- */
   LMA.librosDe = (ctx, estado, club) => {
     const orden = [];
-    ctx.lecturas.forEach((x) => { if (x.estado === estado && (!club || x.club === club)) { const l = ctx.libros.find((y) => y.id === x.libro); if (l) orden.push({ libro: l, club: ctx.clubes.find((c) => c.id === x.club), cuando: x.cuando }); } });
+    const ya = new Set(); // un libro leído dos veces en el mismo club sale una sola vez, con su última lectura
+    ctx.lecturas.forEach((x) => { if (x.estado === estado && (!club || x.club === club) && !ya.has(x.libro + x.club)) { ya.add(x.libro + x.club); const l = ctx.libros.find((y) => y.id === x.libro); if (l) orden.push({ libro: l, club: ctx.clubes.find((c) => c.id === x.club), cuando: LMA.cuandoLeido ? LMA.cuandoLeido(x) : x.cuando }); } });
     return orden.filter((x) => x.club);
   };
   LMA.cabecera = (b, ctx, extra = '') => {

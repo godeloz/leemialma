@@ -20,12 +20,13 @@
     salir: () => sb.auth.signOut(),
     esAdmin: async () => bien(await sb.rpc('es_admin')),
     async cargar() {
-      const [b, c, l, x, p, n] = await Promise.all([
+      const [b, c, l, x, p, n, k, s, g] = await Promise.all([
         sb.from('sitio_borrador').select('doc,version').eq('id', 1).single(), sb.from('clubes').select('*').order('orden'),
-        sb.from('libros').select('*').order('creado', { ascending: false }).order('id'), sb.from('lecturas').select('*').order('orden'), sb.from('sitio_publicado').select('doc').eq('id', 1).single(), sb.from('encuestas').select('*').order('creado', { ascending: false })
+        sb.from('libros').select('*').order('creado', { ascending: false }).order('id'), sb.from('lecturas').select('*').order('orden'), sb.from('sitio_publicado').select('doc').eq('id', 1).single(), sb.from('encuestas').select('*').order('creado', { ascending: false }),
+        sb.from('categorias').select('*').order('orden').order('nombre'), sb.from('estantes').select('*').order('orden'), sb.from('grupos').select('id,club,nombre,activo').order('orden')
       ]);
       const bor = bien(b);
-      return { doc: L.completar(bor.doc), version: bor.version, nuevo: !bor.doc, publicado: JSON.stringify(bien(p).doc), clubes: bien(c), libros: bien(l), lecturas: bien(x), encuestas: n.error ? [] : n.data, sinEncuestas: !!n.error };
+      return { doc: L.completar(bor.doc), version: bor.version, nuevo: !bor.doc, publicado: JSON.stringify(bien(p).doc), clubes: bien(c), libros: bien(l), lecturas: bien(x), encuestas: n.error ? [] : n.data, sinEncuestas: !!n.error, categorias: k.error ? [] : k.data, estantes: s.error ? [] : s.data, gruposClub: g.error ? [] : g.data, sinBiblioteca: !!k.error };
     },
     guardar: async (doc, version) => bien(await sb.rpc('guardar_borrador', { p_doc: doc, p_version: version })),
     publicar: async (version) => bien(await sb.rpc('publicar_sitio', { p_version: version })),

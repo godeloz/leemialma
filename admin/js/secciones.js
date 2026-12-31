@@ -72,22 +72,9 @@
       bt('Agregar un club', 'mas', async () => { let id = 'club-nuevo', n = 2; while (E.clubes.some((x) => x.id === id)) id = 'club-nuevo-' + n++; const x = { id, nombre: 'Club nuevo', largo: '', texto: '', modalidad: '', color: 'acento', pagina: '', orden: Math.max(0, ...E.clubes.map((y) => y.orden)) + 1, visible: false }; E.clubes.push(x); A.tabla('clubes', x); A.pintar(); }, 'ancho')];
   } };
 
-  /* ---------- Libros ---------- */
-  S.libros = { nombre: 'Libros', icono: 'album', dibujar(E, A) {
-    const x = E.libros.find((y) => y.id === E.libro);
-    if (x) {
-      const g = () => A.tabla('libros', x), mu = h('div', { class: 'mu-port' }), ver = () => { mu.innerHTML = L.portada(x); }; ver();
-      return [h('div', { class: 'volver' }, E.deEncuesta ? bt('Volver a la encuesta', 'chevIzq', () => { E.libro = null; E.deEncuesta = false; A.ir('encuestas'); }, 'plano') : bt('Todos los libros', 'chevIzq', () => { E.libro = null; A.pintar(); }, 'plano')), cabeza(x.titulo, 'Los cambios salen en el sitio de una, sin publicar.'), mu,
-        U.imagen('Portada', x.portada, (v) => { x.portada = v; ver(); g(); }, { carpeta: 'portadas', maximo: 1100, ayuda: 'Vertical. La que subas aquí siempre manda sobre la de internet.' }),
-        S.portadaWeb(x, () => { ver(); g(); A.pintar(); }),
-        !x.portada && !x.portada_web && h('div', { class: 'fila' }, U.lista('Color del dibujo', String((x.arte || {}).tono ?? 0), L.tonosPortada.map((t, i) => [String(i), ['Rosa', 'Verde', 'Amarillo', 'Azul', 'Coral', 'Lila', 'Arena', 'Menta'][i]]), (v) => { x.arte = Object.assign({}, x.arte, { tono: +v }); ver(); g(); }), U.lista('Dibujo', (x.arte || {}).forma || 'sol', L.formasPortada.map((f) => [f, { sol: 'Sol', luna: 'Luna', ojo: 'Ojo', hoja: 'Hoja', rombo: 'Rombo', aves: 'Aves', dos: 'Dos círculos', rayas: 'Rayas' }[f]]), (v) => { x.arte = Object.assign({}, x.arte, { forma: v }); ver(); g(); })),
-        U.texto('Título', x.titulo, (v) => { if (v.trim()) { x.titulo = v; ver(); g(); } }), U.texto('Autor o autora', x.autor, (v) => { x.autor = v; ver(); g(); }), U.largo('De qué se trata', x.sinopsis, (v) => { x.sinopsis = v; g(); }), U.largo('Un dato del libro o de quien lo escribió', x.dato, (v) => { x.dato = v; g(); }, { alto: 2 }),
-        h('div', { class: 'aparte' }, h('h2', {}, '¿En qué clubes?'), E.clubes.map((c) => { let r = E.lecturas.find((y) => y.libro === x.id && y.club === c.id); return h('div', { class: 'fila lec' }, U.lista(c.nombre, r ? r.estado : '', [['', 'No'], ['proximo', 'Lo vamos a leer'], ['leyendo', 'Lo estamos leyendo'], ['leido', 'Ya lo leímos']], (v) => { if (!v) { E.lecturas = E.lecturas.filter((y) => y !== r); A.borrar('lecturas', { libro: x.id, club: c.id }); } else { if (!r) { r = { libro: x.id, club: c.id, cuando: '', orden: 0 }; E.lecturas.unshift(r); } r.estado = v; A.tabla('lecturas', r); } A.pintar(); }), r && U.texto('Cuándo', r.cuando, (v) => { r.cuando = v; A.tabla('lecturas', r); }, { ejemplo: 'noviembre de 2026', max: 60 })); })),
-        bt('Borrar este libro', 'basura', async () => { if (await U.confirmar('¿Borrar este libro?', `«${x.titulo}» sale del álbum de todos los clubes. No se puede deshacer.`, 'Borrar')) { if (await A.borrar('libros', { id: x.id })) { E.libros = E.libros.filter((y) => y !== x); E.lecturas = E.lecturas.filter((y) => y.libro !== x.id); E.libro = null; A.pintar(); } } })];
-    }
-    const lista = h('ul', { class: 'libs' }), pintar = (q = '') => { const f = L.slug(q); lista.replaceChildren(...E.libros.filter((y) => !f || L.slug(y.titulo + ' ' + y.autor).includes(f)).map((y) => h('li', {}, h('button', { type: 'button', onclick: () => { E.libro = y.id; A.pintar(); } }, h('span', { class: 'mini', html: L.portada(y) }), h('span', {}, h('b', {}, y.titulo), h('small', {}, y.autor), h('small', {}, E.lecturas.filter((r) => r.libro === y.id).map((r) => `${(E.clubes.find((c) => c.id === r.club) || {}).nombre}: ${{ leyendo: 'leyendo', leido: 'leído', proximo: 'próximo' }[r.estado]}`).join(' · ') || 'Sin club: no sale en el álbum')))))); }; pintar();
-    return [cabeza('Libros', 'El álbum raíz: de aquí salen «Lo que estamos leyendo» y «Lo que hemos leído».', bt('Libro nuevo', 'mas', () => { const y = { id: 'libro-' + Date.now().toString(36), titulo: 'Título del libro', autor: '', sinopsis: '', dato: '', portada: '', portada_web: '', arte: { tono: E.libros.length % 8, forma: 'sol' } }; E.libros.unshift(y); E.libro = y.id; A.tabla('libros', y); A.pintar(); }, 'fuerte')), U.texto('Buscar', '', pintar, { tipo: 'search' }), lista];
-  } };
+  /* ---------- Libros y Biblioteca: se dibujan en biblioteca.js ---------- */
+  S.libros = { nombre: 'Libros', icono: 'libro' };
+  S.biblioteca = { nombre: 'Biblioteca', icono: 'album' };
 
   /* ---------- Comunidad: se dibuja en comunidad.js ---------- */
   S.comunidad = { nombre: 'Comunidad', icono: 'gente', ancho: true };

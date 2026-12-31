@@ -89,7 +89,7 @@ Vigente desde diciembre de 2026.`;
     ]);
     const oculto = (b) => Object.assign(b, { visible: false });
     return {
-      version: 5,
+      version: 6,
       marca: { nombre: 'Lee mi alma', descripcion: 'Comunidad de clubes de lectura en Medellín: literatura, libros en inglés y lecturas ecológicas.', instagram: 'leemialma', whatsapp: '', biblioteca: [], icono: L.copiar(L.ICONOS[2]), logos: { principal: { cual: 'completo', cualMovil: '', tinta: 'auto', letras: '', coma: '', modo: 'logo', alto: 60, altoMovil: 48 }, pie: { cual: '', cualMovil: '', tinta: 'auto', letras: '', coma: '', alto: 96, altoMovil: 76 }, icono: { url: '' } } },
       apariencia: { paleta: 'amapola', titulares: 'fraunces', esquinas: 'suaves' },
       paletas: L.copiar([L.PALETA_MARCA, ...L.PALETAS]),
@@ -100,16 +100,16 @@ Vigente desde diciembre de 2026.`;
           { texto: 'Inicio', destino: 'pagina:inicio', icono: 'inicio', menu: false, pestana: true },
           { texto: 'Clubes', destino: 'bloque:clubes', icono: 'clubes', menu: true, pestana: true },
           { texto: 'Haz parte', destino: 'pagina:haz-parte', icono: 'mano', menu: false, pestana: true },
-          { texto: 'Álbum', destino: 'pagina:album', icono: 'album', menu: true, pestana: true }
+          { texto: 'Biblioteca', destino: 'pagina:biblioteca', icono: 'album', menu: true, pestana: true }
         ]
       },
       estilos: [],
       paginas: [
         pagina('inicio', 'Inicio', [
           B('portada'), B('encuestas'), B('leyendo'), B('cifras', {}, { espacio: 'compacto' }), B('clubes'), B('unete'),
-          B('leidos', { boton: 'Ver todo el álbum', destino: 'pagina:album' }), oculto(B('detras')), oculto(B('galeria')), B('app')
+          B('leidos', { boton: 'Ver toda la biblioteca', destino: 'pagina:biblioteca' }), oculto(B('detras')), oculto(B('galeria')), B('app')
         ], true),
-        pagina('album', 'Álbum de lecturas', [B('leidos', { titulo: 'Álbum de lecturas', texto: 'Los libros que han pasado por los clubes. Toca una portada para ver de qué se trata.' }, { variante: 'rejilla', fondo: 'fondo' })]),
+        pagina('biblioteca', 'Biblioteca', [B('biblioteca')], true),
         ...L.CLUBES.map(club),
         pagina('haz-parte', 'Haz parte de la comunidad', [B('haz-parte')], true),
         pagina('politica-de-datos', 'Política de datos', [B('texto', { titulo: 'Política de datos', texto: politica })], true)

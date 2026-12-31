@@ -133,7 +133,7 @@
           h('ol', { class: 'res' }, fl.map((x, i) => h('li', { class: gana && i === gana ? 'corte' : '' }, h('span', { class: 'res-n' }, String(i + 1)), h('div', {}, h('b', {}, nombre(x.o)), h('div', { class: 'res-b', 'aria-hidden': 'true' }, h('i', { style: `width:${(x.si / ml) * 100}%` }), q && h('i', { class: 'no', style: `width:${(x.no / ml) * 100}%` })), h('small', {}, q ? `${x.si} quieren, ${x.no} no` : `${x.si} ${x.si === 1 ? 'voto' : 'votos'}`)))))),
         q && hay && h('div', { class: 'aparte' }, h('h2', {}, 'Cuando cierre'), h('p', { class: 'ayuda' }, e.club ? `Los ${gana} ganadores pasan al club como «Lo vamos a leer».` : 'Elige un club en la pestaña General para poder pasarle los ganadores.'), e.club && bt(`Pasar los ${gana} ganadores al club`, 'album', async () => {
           const v = f.slice(0, gana), abierta = N.fase(e) === 'abierta'; if (!await U.confirmar('¿Pasar los ganadores al club?', `${abierta ? 'La votación sigue abierta y esto puede cambiar. ' : ''}Van a salir como próximas lecturas: ${v.map((x) => nombre(x.o)).join(', ')}.`, 'Pasar')) return;
-          v.forEach((x, i) => { if (!E.lecturas.some((y) => y.libro === x.o.libro && y.club === e.club)) { const r = { libro: x.o.libro, club: e.club, estado: 'proximo', cuando: '', orden: i }; E.lecturas.push(r); A.tabla('lecturas', r); } }); U.aviso('Listo. El orden y las fechas se ponen en cada libro.');
+          v.forEach((x, i) => { if (!E.lecturas.some((y) => y.libro === x.o.libro && y.club === e.club && y.estado !== 'leido')) { const r = L.nuevaLectura(E, { libro: x.o.libro, club: e.club, estado: 'proximo', orden: i }); E.lecturas.push(r); A.tabla('lecturas', r); } }); U.aviso('Listo. El orden y las fechas se ponen en cada libro.');
         }))].filter(Boolean));
     };
     const cargar = async () => { try { t = await L.adm.tablero(e.id); pintar(); } catch (x) { caja.replaceChildren(h('p', { class: 'avisos' }, x.message)); } };
@@ -160,6 +160,6 @@
       h('div', { class: 'pest pest-e', role: 'tablist' }, pest.map(([k, t]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(E.pestE === k), onclick: () => { E.pestE = k; A.pintar(); A.vista(); } }, t))),
       h('div', { class: 'cuerpo' }, ...({ general, datos, opciones, colores, resultados })[E.pestE](E, A, e))];
   } };
-  // En el menú va después de Libros
-  const o = Object.entries(S), i = o.findIndex(([k]) => k === 'encuestas'), [x] = o.splice(i, 1); o.splice(o.findIndex(([k]) => k === 'libros') + 1, 0, x); o.forEach(([k]) => delete S[k]); o.forEach(([k, v]) => { S[k] = v; });
+  // En el menú va después de Libros y Biblioteca
+  const o = Object.entries(S), i = o.findIndex(([k]) => k === 'encuestas'), [x] = o.splice(i, 1); o.splice(o.findIndex(([k]) => k === 'biblioteca') + 1, 0, x); o.forEach(([k]) => delete S[k]); o.forEach(([k, v]) => { S[k] = v; });
 })();

@@ -86,6 +86,8 @@
       case 'destino': return U.destino(c.nombre, v, fn, E.doc);
       case 'icono': return U.icono(c.nombre, v, fn);
       case 'club': return U.lista(c.nombre, v, [...(c.obligatorio ? [] : [['', 'De todos']]), ...E.clubes.map((x) => [x.id, x.nombre])], fn);
+      case 'si': return U.si(c.nombre, v !== false, fn, c.ayuda);
+      case 'opcion': return U.lista(c.nombre, v, c.opciones, fn, c);
       case 'encuesta': return U.lista(c.nombre, v, [['', 'Todas las que estén visibles'], ...E.encuestas.map((x) => [x.id, x.titulo])], fn);
       case 'lista': if (!Array.isArray(v)) obj[c.id] = []; return U.repetir(c, obj[c.id], cambio, (x, avisar) => c.campos.map((s) => U.campo(s, x, avisar, E)));
       default: return U.texto(c.nombre, v, fn, c);
